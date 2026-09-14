@@ -1,5 +1,8 @@
 # Cybersyn 2.0 – Kybernetisches Energiesteuerungsmodell Hamburg
 
+![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
+
 > *"Informatik ist das Werkzeug zur Konstruktion einer klassenlosen Gesellschaft."*  
 > Inspiriert von Stafford Beer, *Brain of the Firm* (1972)
 
