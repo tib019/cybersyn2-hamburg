@@ -57,3 +57,21 @@ Nutzen wird als vergleichbar zwischen Personen behandelt (v in gemeinsamer Einhe
 Hayek-Seite bestreitet genau das; bei gleichen Einkommen fällt der Einwand weg (M=), bei
 ungleichen ist er die eigentliche Streitfrage. Keine Dynamik von Investition/Innovation –
 das ist ein eigener Teil der Debatte (Entdeckungsverfahren), hier nicht getestet.
+
+## Erweiterung P2: signalgesteuerte Bedarfsplanung (Vorschlag des Nutzers, vorab festgelegt)
+Der Planer sendet für jede Mangelstunde ein Signal; die Verbraucher melden sofort
+Dringlichkeitsstufen (0–3), der Planer plant die Stunde direkt neu (kein Verzug, wie der
+sofort geräumte Markt). Planlogik nach den drei Kriterien: Kontingente vom Planer gesetzt,
+nicht übertragbar, kein Gewinn.
+- Kontingent je Verbraucher, gezählt über die Signalstunden der letzten 30 Tage: Stufe 3
+  höchstens 10 %, Stufe ≥ 2 höchstens 30 %, Stufe ≥ 1 höchstens 60 % der Stunden. Ein
+  Verbraucher meldet die Stufe, deren Schwelle (eigenes 90./70./40. Perzentil seiner
+  Nutzwerte der letzten 30 Tage) sein aktueller Wert überschreitet, solange das Kontingent
+  reicht. Das ist auch die beste Strategie eines eigennützigen Verbrauchers, weil das
+  Kontingent knapp ist.
+- Zuteilung nach geschätztem Wert je Klasse × Stufe. Der Planer passt die Schätzung laufend an:
+  messbare Klassen aus gemessenen Ausfallschäden (24 h Verzug), Haushalte über die
+  Erhebung je Tageszeit (wie P0L) × gelerntes Stufenverhältnis der messbaren Klassen.
+- Nicht reagierende Haushalte (α) melden nichts und erhalten Stufe 1.
+- **W5:** P2 erreicht bei α = 1 mindestens 90 % und liegt bei α = 0,3 über P0L und über dem
+  Markt mit Verzug.
