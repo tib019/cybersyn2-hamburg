@@ -75,3 +75,16 @@ nicht übertragbar, kein Gewinn.
 - Nicht reagierende Haushalte (α) melden nichts und erhalten Stufe 1.
 - **W5:** P2 erreicht bei α = 1 mindestens 90 % und liegt bei α = 0,3 über P0L und über dem
   Markt mit Verzug.
+
+## Erweiterung P3: Verknüpfungsmechanismus nach Jackson & Sonnenschein (vorab festgelegt)
+Grundlage: Jackson/Sonnenschein (2007, Econometrica 75(1)): Werden viele gleichartige
+Entscheidungen verknüpft und muss jeder Teilnehmer seine Meldungen so budgetieren, dass ihre
+Häufigkeit der Verteilung seiner Präferenzen entspricht, werden Anreizkosten
+vernachlässigbar – ohne Geld und ohne Vergleich von Nutzen zwischen Personen.
+- Jeder Verbraucher meldet je Signalstunde ein Dezil 0–9 seines eigenen Nutzwerts (bezogen
+  auf seine letzten 30 Tage). Budget: Dezil ≥ k höchstens (10 − k)/10 der Signalstunden
+  im 30-Tage-Fenster. Nicht reagierende Haushalte melden Dezil 4.
+- Der Planer kennt die Verteilung je Klasse als Statistik (mittlerer Nutzwert je Klasse und
+  Dezil aus 2022, ±20 % Fehler), nicht die einzelnen Werte. Zuteilung nach diesem Wert,
+  sofort je Stunde neu geplant.
+- **W6:** P3 erreicht bei α = 1 mindestens 90 %.
