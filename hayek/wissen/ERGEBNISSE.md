@@ -12,6 +12,7 @@ Abschalten ohne Wissen, 100 % = Zuteilung mit voller Kenntnis aller privaten Nut
 | P1u Punkte, Quartalskonto, ungewichtet | 42,4 | 25,8 |
 | P1w Punkte, Quartalskonto, nach Klassenpriorität gewichtet, Verzug | 59,6 | 43,2 |
 | P1wi wie P1w, ohne Verzug (10 Lange-Runden je Stunde) | 83,9 | 57,8 |
+| **P2 signalgesteuerte Bedarfsplanung, sofort neu geplant** | **80,1** | **71,3** |
 | Mlag Markt, Preis mit gleichem Verzug wie P1w | 65,8 | 56,2 |
 | M= Markt, sofort geräumt, gleiche Einkommen | 100,0 | 84,1 |
 | M≠ Markt, sofort geräumt, ungleiche Einkommen | 96,8 | 82,3 |
@@ -65,3 +66,25 @@ Nutzwerte zwischen Personen vergleichbar (bei M≠ die eigentliche Streitfrage).
 Netzknoten, ohne Speicher, nur 6 % Mangelstunden. Die Verbraucher kennen ihren eigenen Nutzwert
 exakt und bieten ihn ehrlich (Best Case für den Markt). Keine Investitionen und keine
 Innovation (Entdeckungsverfahren).
+
+## Nachtrag: P2 signalgesteuerte Bedarfsplanung (vorab festgelegt, nicht nachjustiert)
+Signal je Mangelstunde, Verbraucher melden sofort Dringlichkeitsstufen innerhalb eines
+nicht übertragbaren Kontingents, der Planer plant die Stunde direkt neu und lernt laufend
+den Wert je Klasse und Stufe.
+
+- **W5 teilweise bestätigt.** Bei α = 1 erreicht P2 80 % statt der erwarteten ≥ 90 %, liegt
+  aber weit über P0L (66), dem Markt mit Verzug (66) und P1w (60). Nur die Punktevariante ohne
+  Verzug (84) und der sofort geräumte Markt (100) liegen darüber.
+- Bei α = 0,3 ist P2 mit 71 % die beste Planvariante, vor P0L (66) und dem Markt mit Verzug (56).
+  Der sofort geräumte Markt liegt mit 84 % darüber.
+- Asymmetrie, offen benannt: Haushalte, die nicht reagieren, bekommen bei P2 die Stufe 1 und
+  können abgeschaltet werden. Im Markt gelten sie als Festtarif und werden zuerst versorgt.
+  Beides folgt der jeweiligen Logik, begünstigt aber P2 bei α = 0,3.
+- Die verbleibende Lücke zum Markt hat zwei wahrscheinliche Ursachen: vier grobe Stufen statt
+  eines stetigen Werts, und der Planer lernt nur dort, wo er abschaltet (hohe Stufen werden
+  selten abgeschaltet, ihr Wert bleibt beim Vorabwert). Nicht getestet, weil das eine
+  nachträgliche Änderung wäre.
+
+Bewertung: Wenn der Planer so schnell plant wie der Markt räumt, schrumpft der Abstand von
+34 Punkten (gleicher Verzug: 66 gegen 100) auf 20 Punkte. Die Reaktionszeit war damit der
+größere Teil von Hayeks Vorsprung, aber nicht der ganze.

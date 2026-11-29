@@ -113,8 +113,8 @@ def run(A, idx, L, S, alpha, seed):
     # P1w (nachträglich): Budget ~ Bedarf x Klassenpriorität, gleiches Wissen wie P0
     rate_u = d.mean(0) / 24 * 5.0
     rate_w = rate_u * A['base'] / A['base'].mean()
-    out = {k: 0.0 for k in ('opt', 'prop', 'P0', 'P0L', 'P1', 'P1u', 'P1w', 'P1wi', 'M=', 'Mne', 'Mlag')}
-    hh_share = {k: 0.0 for k in out}; poor_share = {'M=': 0.0, 'Mne': 0.0, 'P1w': 0.0, 'opt': 0.0}
+    out = {k: 0.0 for k in ('opt', 'prop', 'P0', 'P0L', 'P1', 'P1u', 'P1w', 'P1wi', 'P2', 'M=', 'Mne', 'Mlag')}
+    hh_share = {k: 0.0 for k in out}; poor_share = {'M=': 0.0, 'Mne': 0.0, 'P1w': 0.0, 'P2': 0.0, 'opt': 0.0}
     poor = hh & (A['inc'] < np.quantile(A['inc'][hh], 0.2))
     budget = d.mean(0) * 5.0
     st1 = dict(lam=np.ones(len(cls)), pi=3.0, bal=budget.copy(), spent=np.zeros(len(cls)), day=None)
@@ -160,6 +160,37 @@ def run(A, idx, L, S, alpha, seed):
         st['pi'] = pi if iters else float(np.clip(pi * (q.sum() / Sx[t]) ** 0.7, 1e-4, 1e5))
         return x
 
+    # P2: signalgesteuerte Bedarfsplanung (CONTEXT.md, Erweiterung P2)
+    prior = np.array([0.4, 0.8, 1.5, 2.5])
+    bases = np.array([c[3] for c in CLASSES])
+    est2 = bases[:, None] * prior[None, :]
+    pend2 = []; hist_t = []; hist_tier = []
+    quota = {3: 0.10, 2: 0.30, 1: 0.60}
+
+    def plan_signal(t):
+        lo = max(0, t - 720)
+        thr = np.percentile(v[lo:t] if t - lo >= 24 else v[:24], [40, 70, 90], axis=0)
+        want = (v[t] > thr[0]).astype(int) + (v[t] > thr[1]) + (v[t] > thr[2])
+        recent = [k for k, tt in enumerate(hist_t) if tt >= t - 720]
+        n = len(recent) + 1
+        tier = np.zeros(len(cls), int)
+        for lvl in (3, 2, 1):
+            used = sum((hist_tier[k] >= lvl) for k in recent) if recent else np.zeros(len(cls))
+            ok = (used + 1) <= quota[lvl] * max(n, 10)
+            tier = np.where((tier == 0) & (want >= lvl) & ok, lvl, tier)
+        tier = np.where(resp, tier, 1)
+        hist_t.append(t); hist_tier.append(tier)
+        ratio = np.mean([est2[c] / bases[c] for c in range(3)], axis=0)
+        sc = est2.copy(); sc[3] = survey[hod[t]] * ratio
+        x = fill_by_key(sc[cls, tier], d[t], Sx[t])
+        sh = d[t] - x
+        for c in range(3):
+            for k in range(4):
+                g = (cls == c) & (tier == k); s_ = sh[g].sum()
+                if s_ > 1e-9:
+                    pend2.append((t + 24, c, k, (v[t][g] * sh[g]).sum() / s_ * (1 + 0.1 * rng.standard_normal())))
+        return x
+
     mlag = dict(pi=3.0)
 
     def market_lag(t):
@@ -173,6 +204,8 @@ def run(A, idx, L, S, alpha, seed):
         while pending and pending[0][0] <= t:
             _, c, h, val = pending.pop(0); est[c, h] = 0.8 * est[c, h] + 0.2 * val
         h = hod[t]
+        while pend2 and pend2[0][0] <= t:
+            _, c, k, val = pend2.pop(0); est2[c, k] = 0.8 * est2[c, k] + 0.2 * val
         alloc = {'opt': fill_sorted(v[t], d[t], Sx[t]),
                  'prop': d[t] * Sx[t] / d[t].sum(),
                  'P0': fill_by_key(A['base'], d[t], Sx[t]),
@@ -180,7 +213,7 @@ def run(A, idx, L, S, alpha, seed):
                  'P1': points_daily(t), 'P1u': points_acc('P1u', t, 0),
                  'P1w': points_acc('P1w', t, 0), 'P1wi': points_acc('P1wi', t, 10),
                  'M=': fill_sorted(np.where(resp, v[t], np.inf), d[t], Sx[t]),
-                 'Mlag': market_lag(t),
+                 'Mlag': market_lag(t), 'P2': plan_signal(t),
                  'Mne': fill_sorted(np.where(resp, v[t] * A['inc'], np.inf), d[t], Sx[t])}
         # P0L: gemessene Ausfallschäden der messbaren Klassen, 24 h Verzug, 10 % Messfehler
         shed = d[t] - alloc['P0L']
