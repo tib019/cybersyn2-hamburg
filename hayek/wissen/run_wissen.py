@@ -94,7 +94,7 @@ def fill_sorted(key, d, S):
     return x
 
 
-def run(A, idx, L, S, alpha, seed):
+def run(A, idx, L, S, alpha, seed, eval_year=None, ONLY=None, calib_hours=None):
     D = A['d'].sum(1); Sx = np.where(S < L - 1e-9, S / L * D, D)
     scarce = np.where(S < L - 1e-9)[0]
     cls, v, d, hh = A['cls'], A['v'], A['d'], A['hh']
@@ -212,6 +212,8 @@ def run(A, idx, L, S, alpha, seed):
 
     # P3b (nachträglich): Budget je Klasse = Häufigkeit der Dezile in den Signalstunden 2022
     sc22 = [t for t in scarce if year[t] == 2022]
+    if calib_hours is not None and len(sc22) < 50:
+        sc22 = list(calib_hours)   # zu wenige eigene Mangelstunden 2022: Basis-Statistik
     W22 = np.array([want_dec(t) for t in sc22])
     qcls = np.array([[(W22[:, cls == c] >= L_).mean() for L_ in range(10)] for c in range(nC)])
     h3_t = []; h3_lvl = []; h3b_t = []; h3b_lvl = []
@@ -257,45 +259,58 @@ def run(A, idx, L, S, alpha, seed):
         mlag['pi'] = float(np.clip(mlag['pi'] * (q.sum() / Sx[t]) ** 0.7, 1e-4, 1e5))
         return x
 
+    n_eval = 0; full = 0.0
     for t in scarce:
         while pending and pending[0][0] <= t:
             _, c, h, val = pending.pop(0); est[c, h] = 0.8 * est[c, h] + 0.2 * val
         h = hod[t]
         while pend2 and pend2[0][0] <= t:
             _, c, k, val = pend2.pop(0); est2[c, k] = 0.8 * est2[c, k] + 0.2 * val
-        alloc = {'opt': fill_sorted(v[t], d[t], Sx[t]),
-                 'prop': d[t] * Sx[t] / d[t].sum(),
-                 'P0': fill_by_key(A['base'], d[t], Sx[t]),
-                 'P0L': fill_by_key(est[cls, h], d[t], Sx[t]),
-                 'P1': points_daily(t), 'P1u': points_acc('P1u', t, 0),
-                 'P1w': points_acc('P1w', t, 0), 'P1wi': points_acc('P1wi', t, 10),
-                 'M=': fill_sorted(np.where(resp, v[t], np.inf), d[t], Sx[t]),
-                 'Mlag': market_lag(t), 'P2': plan_signal(t), 'P3': plan_link(t), 'P3b': plan_link_b(t),
-                 'Mne': fill_sorted(np.where(resp, v[t] * A['inc'], np.inf), d[t], Sx[t])}
+        fns = {'opt': lambda: fill_sorted(v[t], d[t], Sx[t]),
+               'prop': lambda: d[t] * Sx[t] / d[t].sum(),
+               'P0': lambda: fill_by_key(A['base'], d[t], Sx[t]),
+               'P0L': lambda: fill_by_key(est[cls, h], d[t], Sx[t]),
+               'P1': lambda: points_daily(t), 'P1u': lambda: points_acc('P1u', t, 0),
+               'P1w': lambda: points_acc('P1w', t, 0), 'P1wi': lambda: points_acc('P1wi', t, 10),
+               'M=': lambda: fill_sorted(np.where(resp, v[t], np.inf), d[t], Sx[t]),
+               'Mlag': lambda: market_lag(t), 'P2': lambda: plan_signal(t), 'P3': lambda: plan_link(t),
+               'P3b': lambda: plan_link_b(t),
+               'Mne': lambda: fill_sorted(np.where(resp, v[t] * A['inc'], np.inf), d[t], Sx[t])}
+        alloc = {k: f() for k, f in fns.items() if ONLY is None or k in ONLY or k in ('opt', 'prop', 'P0L')}
         # P0L: gemessene Ausfallschäden der messbaren Klassen, 24 h Verzug, 10 % Messfehler
         shed = d[t] - alloc['P0L']
         for c in range(3):
             g = cls == c; s = shed[g].sum()
             if s > 1e-9:
                 pending.append((t + 24, c, h, (v[t][g] * shed[g]).sum() / s * (1 + 0.1 * rng.standard_normal())))
+        if eval_year is not None and year[t] != eval_year:
+            continue
+        n_eval += 1; full += float((v[t] * d[t]).sum())
         for k, x in alloc.items():
             out[k] += float((v[t] * x).sum())
-            hh_share[k] += float(x[hh].sum() / d[t][hh].sum()) / len(scarce)
+            hh_share[k] += float(x[hh].sum() / d[t][hh].sum())
             if k in poor_share:
-                poor_share[k] += float(x[poor].sum() / d[t][poor].sum()) / len(scarce)
+                poor_share[k] += float(x[poor].sum() / d[t][poor].sum())
+        for k in [k for k in out if k not in alloc]:
+            out[k] = float('nan')
     eff = {k: (out[k] - out['prop']) / (out['opt'] - out['prop']) * 100 for k in out}
-    return dict(efficiency=eff, value=out, hh_served=hh_share, poor_served=poor_share,
-                scarce_hours=int(len(scarce)))
+    hh_share = {k: x / max(n_eval, 1) for k, x in hh_share.items()}
+    poor_share = {k: x / max(n_eval, 1) for k, x in poor_share.items()}
+    return dict(efficiency=eff, value=out, lost={k: full - x for k, x in out.items()},
+                hh_served=hh_share, poor_served=poor_share, scarce_hours=int(len(scarce)),
+                eval_hours=n_eval)
 
 
 if __name__ == '__main__':
     seeds = [int(s) for s in sys.argv[1:]] or [1, 2, 3, 4, 5]
+    import os
+    EY = int(os.environ['W_EVAL_YEAR']) if os.environ.get('W_EVAL_YEAR') else None
     idx, L, S = supply()
     res = {}
     for alpha in (1.0, 0.3):
         for sd in seeds:
             A = build_agents(idx, L, sd)
-            r = run(A, idx, L, S, alpha, sd)
+            r = run(A, idx, L, S, alpha, sd, EY)
             res[f'a{alpha}|s{sd}'] = r
             print(f'alpha {alpha} seed {sd}', {k: round(x, 1) for k, x in r['efficiency'].items()}, flush=True)
-    (HERE / 'results_wissen.json').write_text(json.dumps(res, indent=2))
+    (HERE / (f'results_wissen_{EY}.json' if EY else 'results_wissen.json')).write_text(json.dumps(res, indent=2))

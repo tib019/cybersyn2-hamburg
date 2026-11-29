@@ -180,6 +180,8 @@ def run(regions, side, strategic, variant, sf):
         'heat_sr': (1 - sum(unmet_h[n].sum() for n in NODES) / tot_h) * 100,
         'unmet_gwh': float(sum(unmet_e[n].sum() + unmet_h[n].sum() for n in NODES)),
         'unmet_by_node': {n: float(unmet_e[n].sum() + unmet_h[n].sum()) for n in NODES},
+        'hourly_unmet_e': sum(unmet_e[n] for n in NODES).tolist(),
+        'hourly_unmet_h': sum(unmet_h[n] for n in NODES).tolist(),
     }
     if hasattr(meta, 'solidarity_index'):
         out['solidarity_index'] = meta.solidarity_index

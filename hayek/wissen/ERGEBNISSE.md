@@ -115,3 +115,57 @@ nutzt. Der ideale Markt setzt voraus, dass alle Verbraucher stündlich und exakt
 bieten. Bei realistischer Reaktion (α = 0,3) liegt der Markt mit 84 % vorn, P3b bei 78 %.
 Hayeks Argument wird damit nicht widerlegt, aber auf einen kleinen Rest eingegrenzt. Diese
 Möglichkeit kannte er 1945 nicht, weil die Mechanismus-Theorie, die sie liefert, erst später entstand.
+
+## W8: P3b sauber außerhalb der Stichprobe (fest Physik, Auswertung nur 2023, Kalibrierung 2022)
+`results_wissen_2023.json`, 552 Mangelstunden, 5 Seeds.
+
+| | α = 1 | α = 0,3 |
+|---|---|---|
+| P0L | 67,0 | 67,0 |
+| P2 | 80,3 | 72,4 |
+| **P3b** | **91,4** | **78,8** |
+| Markt mit Verzug | 64,1 | 55,4 |
+| M= Markt sofort geräumt | 100,0 | 82,8 |
+| M≠ | 96,9 | 81,1 |
+
+**W8 bestätigt** (≥ 88 %). Der Wert aus der Gesamtauswertung (90,8 %) war also kein
+Kalibrierungsartefakt.
+
+## Gesamttest: Koordination + Verteilung (W7)
+Physik `gesamt_physik.json`, Verteilung `results_gesamt.json`. Strom-Fehlmenge 2022–23:
+
+| Physik | Strom ungedeckt | Wärme ungedeckt |
+|---|---|---|
+| Netz-LP, Speicher 0,1 %, P2H frei / streng | 214 GWh | 2.773 / 6.179 GWh |
+| Markt, Speicher 0,1 % | 3.575 GWh | 6.438 GWh |
+| Netz-LP, Speicher 1 %, P2H frei / streng | 45 GWh | 1.963 / 5.897 GWh |
+| Markt, Speicher 1 % | 2.422 GWh | 5.646 GWh |
+
+Verlorener Nutzen 2023 (Nutzeneinheiten, Mittel über 5 Seeds). Die P2H-Variante ändert nur
+die Wärme, der Strom-Nutzen ist in beiden Varianten gleich:
+
+| | Plan: Netz-LP + P3b | Markt + M= (ideal) | Markt + M≠ | Markt + Verzug | Markt-Physik, perfekte Verteilung |
+|---|---|---|---|---|---|
+| 0,1 %, α = 1 | **254** | 1.182 | 1.535 | 8.041 | 1.182 |
+| 0,1 %, α = 0,3 | **364** | 2.154 | 2.406 | 7.904 | 1.182 |
+| 1 %, α = 1 | **102** | 607 | 813 | 5.151 | 607 |
+| 1 %, α = 0,3 | **115** | 1.104 | 1.270 | 4.979 | 607 |
+
+- **W7 bestätigt, in allen Kombinationen.** Der Plan verliert 4,7- bis 9,6-mal weniger Nutzen
+  als der ideale Markt. Er liegt auch klar vor einem Markt, der seinen Mangel mit
+  vollkommenem Wissen verteilen würde (254 gegen 1.182 bzw. 102 gegen 607).
+- Grund: Der Markt hat 16- bis 50-mal so viel Strommangel (über 4.000 Mangelstunden pro Jahr
+  gegen 132 bzw. 39). Der Vorteil beim Verteilen kann das nicht ausgleichen.
+- Für die Wärme gilt das nicht ohne Weiteres: Mit strenger P2H-Grenze und 1 % Speicher
+  fehlt dem Plan mehr Wärme als dem Markt (5.897 gegen 5.646 GWh). Wärme ist in der
+  Nutzenrechnung nicht enthalten.
+- Abweichung: Bei 1 % Speicher kalibriert P3b mangels eigener Mangelstunden 2022 auf der
+  Basis-Physik (in CONTEXT.md vor der Auswertung festgehalten).
+
+## Gesamtfazit Hayek-Tests
+Das Wissensproblem existiert: Beim reinen Verteilen nutzt der beste Planmechanismus 91 % (bei
+realistischer Reaktion 79 % gegen 83 %) dessen, was ein idealer Markt nutzt. Es ist aber
+klein gegen das Koordinationsproblem, bei dem der Markt verliert. Im Gesamttest verliert ein
+Plan, der weniger Wissen nutzt, trotzdem nur ein Fünftel bis ein Zehntel des Nutzens. Grenzen:
+Strom-Nutzen ohne Wärme, ein Gut, drei Knoten, Nutzen zwischen Personen vergleichbar, keine
+Investitionen und keine Innovation.

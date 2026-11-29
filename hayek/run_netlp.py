@@ -46,7 +46,7 @@ def simulate(regions, strategic, variant, sf, H=24):
     hsoc = {n: cfgs[n].heat_storage_cap * 0.5 for n in NODES}
     hist = {n: deque() for n in NODES}
     corr = {n: {'dem': 1.0, 'soc': 1.0} for n in NODES}
-    unmet = {n: np.zeros(T) for n in NODES}
+    unmet = {n: np.zeros(T) for n in NODES}; ue_h = np.zeros(T); uh_h = np.zeros(T)
     for t in range(T):
         rep_soc = {n: soc[n] * ((1 - R) if n in strategic else 1.0) for n in NODES}
         rep_hsoc = {n: hsoc[n] * ((1 - R) if n in strategic else 1.0) for n in NODES}
@@ -73,9 +73,10 @@ def simulate(regions, strategic, variant, sf, H=24):
             a = act[n]
             soc[n], hsoc[n], ue, uh = execute(plan, n, cfgs[n], a['P'][t], a['L'][t], a['HS'][t],
                                               a['HD'][t], icap[n][t], winter[t], soc[n], hsoc[n])
-            unmet[n][t] = ue + uh
+            unmet[n][t] = ue + uh; ue_h[t] += ue; uh_h[t] += uh
     return {'unmet_gwh': float(sum(unmet[n].sum() for n in NODES)),
             'unmet_by_node': {n: float(unmet[n].sum()) for n in NODES},
+            'hourly_unmet_e': ue_h.tolist(), 'hourly_unmet_h': uh_h.tolist(),
             'elec_heat_demand_gwh': float(sum(act[n]['L'].sum() + act[n]['HD'].sum() for n in NODES))}
 
 

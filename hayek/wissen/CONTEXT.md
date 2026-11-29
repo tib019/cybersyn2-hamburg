@@ -104,3 +104,7 @@ bei der Verteilung (weniger genutztes Wissen) auf?
 - **W7:** Plan (Netz-LP + P3b) verliert in 2023 weniger Nutzen als Markt mit M= in allen
   Kombinationen aus Speicher × α, auch mit P2H streng.
 - **W8:** Getrennt davon, P3b bei fester Physik nur auf 2023 ausgewertet: ≥ 88 % (α = 1).
+- Abweichung beim Rechnen (vor Ansicht der Ergebnisse): Mit 1 % Speicher hat der Netz-LP 2022
+  keine einzige Strom-Mangelstunde, P3b hätte also nichts zum Kalibrieren. Regel: Hat die
+  Planseite weniger als 50 eigene Mangelstunden in 2022, kalibriert P3b auf den
+  Mangelstunden 2022 der Basis-Physik (fester Test). Betroffen: Speicher 1 %.
