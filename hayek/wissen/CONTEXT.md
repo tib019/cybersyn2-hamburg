@@ -108,3 +108,20 @@ bei der Verteilung (weniger genutztes Wissen) auf?
   keine einzige Strom-Mangelstunde, P3b hätte also nichts zum Kalibrieren. Regel: Hat die
   Planseite weniger als 50 eigene Mangelstunden in 2022, kalibriert P3b auf den
   Mangelstunden 2022 der Basis-Physik (fester Test). Betroffen: Speicher 1 %.
+
+## Offene Punkte 1 + 2 (vorab festgelegt)
+**Wärme im Nutzen.** Gleiches Verfahren für Wärme: 300 Wärmeverbraucher, Bedarf nach
+Wärmelastprofil, Klassen kritisch/Industrie/Gewerbe/Haushalte mit Wärme-Basiswerten
+40/6/3/4 (Heizen ist für Haushalte dringender als Komfortstrom), sonst wie Strom.
+Verfügbare Wärme = Wärmebedarf − Wärme-Fehlmenge der jeweiligen Physik. Plan verteilt mit P3b,
+Markt mit M=. Gesamtverlust = Strom + g · Wärme, g ∈ {0,5; 1; 2}.
+- **W9:** Bei g = 1 verliert der Plan in allen Kombinationen weniger als der Markt (M=), auch mit
+  P2H streng. Bei g = 2, P2H streng und 1 % Speicher kann der Markt vorn liegen.
+
+**Ohne Nutzenvergleich zwischen Personen.** Zwei Maße, die die Hayek-Seite akzeptieren muss:
+(a) Jeder Verbraucher vergleicht nur seinen eigenen Verlust unter Plan und Markt; gezählt wird
+der Anteil, der unter dem Plan besser fährt (keine Aufrechnung zwischen Personen). (b)
+Geldmaß: Verlust in Zahlungsbereitschaft (Nutzwert × Einkommen), das Maß der Marktseite.
+- **W10:** In jeder Kombination (Speicher × α × P2H, Strom und Wärme zusammen, g = 1)
+  fährt eine Mehrheit der Verbraucher unter dem Plan besser, und auch im Geldmaß verliert der
+  Plan weniger als M≠.
