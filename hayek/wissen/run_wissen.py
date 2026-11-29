@@ -1,0 +1,211 @@
+"""
+run_wissen.py – Hayek-Test 2: Wissensproblem (Design siehe CONTEXT.md)
+=====================================================================
+Physik fest (S_t aus echten Daten), nur die Zuteilung an 300 Verbraucher variiert.
+Aufruf: HAYEK_IMPORT_FACTOR=0.3 python hayek/wissen/run_wissen.py [SEEDS]
+"""
+import sys, json
+from pathlib import Path
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import run_hayek as RH                                   # noqa: E402
+from fetch_smard_regional import apply_dunkelflaute    # noqa: E402
+
+# Klasse: Lastanteil, Anzahl, Basiswert, Streuung des privaten Schocks, messbar
+CLASSES = [('kritisch', 0.05, 20, 40.0, 0.5, True),
+           ('industrie', 0.30, 60, 8.0, 0.6, True),
+           ('gewerbe', 0.20, 60, 4.0, 0.6, True),
+           ('haushalt', 0.45, 160, 2.5, 1.0, False)]
+
+
+def tod_factor(cls, h):
+    if cls == 'industrie':
+        return np.where((h >= 6) & (h < 22), 1.0, 0.6)
+    if cls == 'gewerbe':
+        return np.where((h >= 8) & (h < 19), 1.3, 0.3)
+    if cls == 'haushalt':
+        return np.select([(h >= 17) & (h < 22), (h >= 6) & (h < 8), (h < 6) | (h >= 23)],
+                         [2.2, 1.4, 0.5], 1.0)
+    return np.ones_like(h, dtype=float)
+
+
+def supply():
+    reg = apply_dunkelflaute(RH.load_real()); cfg = RH.H.make_cfgs(0.001)
+    idx = reg['HH'].index; cr = np.isin(idx.month, [11, 12, 1, 2])
+    L = sum(reg[n]['last'].to_numpy(float) for n in reg)
+    P = sum(reg[n]['erzeugung_gesamt'].to_numpy(float) for n in reg)
+    I = sum(np.where(cr, cfg[n].import_cap_crisis, cfg[n].import_cap_normal) for n in reg)
+    return idx, L, np.minimum(L, P + I)
+
+
+def build_agents(idx, L, seed):
+    rng = np.random.default_rng(seed)
+    T = len(idx); hod = idx.hour.values
+    cls, w, base, sig, meas = [], [], [], [], []
+    for j, (name, share, n, b, s, m) in enumerate(CLASSES):
+        size = rng.lognormal(0, 0.5, n); size = size / size.sum() * share
+        cls += [j] * n; w += list(size); base += [b] * n; sig += [s] * n; meas += [m] * n
+    cls = np.array(cls); w = np.array(w); base = np.array(base); sig = np.array(sig)
+    N = len(cls)
+    d = L[:, None] * w[None, :] * (1 + 0.05 * rng.standard_normal((T, N)))
+    d = np.maximum(d, 0)
+    z = np.zeros((T, N)); e = rng.standard_normal((T, N)); rho = 0.9
+    z[0] = e[0]
+    for t in range(1, T):
+        z[t] = rho * z[t - 1] + np.sqrt(1 - rho ** 2) * e[t]
+    tod = np.stack([tod_factor(CLASSES[c][0], hod) for c in range(len(CLASSES))], axis=1)[:, cls]
+    v = base[None, :] * tod * np.exp(sig[None, :] * z - sig[None, :] ** 2 / 2)
+    inc = np.ones(N)
+    hh = cls == 3
+    m = rng.lognormal(0, 0.6, hh.sum()); inc[hh] = m / m.mean()
+    resp_draw = rng.random(N)
+    return dict(cls=cls, d=d, v=v, inc=inc, hh=hh, resp_draw=resp_draw, base=base, rng=rng)
+
+
+def fill_by_key(key, d, S):
+    """Höchster Schlüssel zuerst; Gleichstand (z. B. inf) proportional."""
+    x = np.zeros_like(d)
+    for k in np.unique(key)[::-1]:
+        g = key == k; need = d[g].sum()
+        if need <= S:
+            x[g] = d[g]; S -= need
+        else:
+            x[g] = d[g] * (S / need) if need > 0 else 0; break
+    return x
+
+
+def fill_sorted(key, d, S):
+    """Schneller Pfad für kontinuierliche Schlüssel (inf-Gruppe zuerst proportional)."""
+    x = np.zeros_like(d)
+    inf = np.isinf(key)
+    if inf.any():
+        need = d[inf].sum()
+        if need >= S:
+            x[inf] = d[inf] * (S / need); return x
+        x[inf] = d[inf]; S -= need
+    o = np.argsort(-np.where(inf, -np.inf, key))
+    o = o[~inf[o]]
+    cum = np.cumsum(d[o]); k = np.searchsorted(cum, S)
+    x[o[:k]] = d[o[:k]]
+    if k < len(o):
+        x[o[k]] = S - (cum[k - 1] if k > 0 else 0.0)
+    return x
+
+
+def run(A, idx, L, S, alpha, seed):
+    D = A['d'].sum(1); Sx = np.where(S < L - 1e-9, S / L * D, D)
+    scarce = np.where(S < L - 1e-9)[0]
+    cls, v, d, hh = A['cls'], A['v'], A['d'], A['hh']
+    resp = ~hh | (A['resp_draw'] < alpha)
+    rng = np.random.default_rng(seed + 1000)
+    hod = idx.hour.values; day = (idx.normalize().asi8 // 86_400_000_000_000)
+    year = idx.year.values
+    nC = len(CLASSES)
+    # P0L: Erhebung Haushalte (Klassenmittel je Tageszeit aus 2022, ±20 %)
+    survey = np.array([v[(year == 2022) & (hod == h)][:, cls == 3].mean() for h in range(24)])
+    survey *= 1 + 0.2 * rng.standard_normal(24)
+    est = np.array([[CLASSES[c][3]] * 24 for c in range(nC)], float); est[3] = survey
+    pending = []
+    # P1: Punkte. Zuteilung läuft stündlich zu (Rate b_i), Guthaben gedeckelt auf 48 h.
+    # P1  (wie vorab festgelegt, Budget ~ Bedarf, Tagesverfall) -> siehe points_daily
+    # P1w (nachträglich): Budget ~ Bedarf x Klassenpriorität, gleiches Wissen wie P0
+    rate_u = d.mean(0) / 24 * 5.0
+    rate_w = rate_u * A['base'] / A['base'].mean()
+    out = {k: 0.0 for k in ('opt', 'prop', 'P0', 'P0L', 'P1', 'P1u', 'P1w', 'P1wi', 'M=', 'Mne', 'Mlag')}
+    hh_share = {k: 0.0 for k in out}; poor_share = {'M=': 0.0, 'Mne': 0.0, 'P1w': 0.0, 'opt': 0.0}
+    poor = hh & (A['inc'] < np.quantile(A['inc'][hh], 0.2))
+    budget = d.mean(0) * 5.0
+    st1 = dict(lam=np.ones(len(cls)), pi=3.0, bal=budget.copy(), spent=np.zeros(len(cls)), day=None)
+
+    def points_daily(t):
+        st = st1
+        if st['day'] != day[t]:
+            if st['day'] is not None and st['spent'].sum() > 0:
+                st['lam'] = np.clip(st['lam'] * np.exp(0.5 * (st['spent'] / budget - 0.9)), 0.01, 100)
+            st['bal'] = budget.copy(); st['spent'] = np.zeros(len(cls)); st['day'] = day[t]
+        q = np.where(np.where(resp, v[t] >= st['pi'] * st['lam'], True),
+                     np.minimum(d[t], st['bal'] / st['pi']), 0.0)
+        x = settle(q, t)
+        pay = st['pi'] * np.minimum(x, q); st['bal'] -= pay; st['spent'] += pay
+        st['pi'] = float(np.clip(st['pi'] * (q.sum() / Sx[t]) ** 0.7, 1e-3, 1e4))
+        return x
+
+    def settle(q, t):
+        if q.sum() > Sx[t]:
+            return q * Sx[t] / q.sum()
+        rest = d[t] - q
+        return q + (rest * (Sx[t] - q.sum()) / rest.sum() if rest.sum() > 0 else 0)
+
+    import os
+    CAPH = float(os.environ.get('W_CAPH', 2160)); KAP = float(os.environ.get('W_KAP', 0.01))
+    acc = {k: dict(rate=r, bal=r * CAPH, cap=r * CAPH, lam=np.ones(len(cls)), pi=1.0, last=-1)
+           for k, r in (('P1u', rate_u), ('P1w', rate_w), ('P1wi', rate_w))}
+
+    def points_acc(k, t, iters):
+        st = acc[k]
+        st['bal'] = np.minimum(st['bal'] + st['rate'] * (t - st['last'] if st['last'] >= 0 else 0), st['cap'])
+        st['last'] = t
+        def demand(pi):
+            want = np.where(resp, v[t] >= pi * st['lam'], True)
+            return np.where(want, np.minimum(d[t], st['bal'] / pi), 0.0)
+        pi = st['pi']
+        for _ in range(iters):
+            pi = float(np.clip(pi * (demand(pi).sum() / Sx[t]) ** 0.7, 1e-4, 1e5))
+        q = demand(pi); x = settle(q, t)
+        st['bal'] = st['bal'] - pi * np.minimum(x, q)
+        # sparsamer Verbraucher: wenig Guthaben -> höhere Schwelle, viel -> niedrigere
+        st['lam'] = np.clip(st['lam'] * np.exp(KAP * (0.5 - st['bal'] / st['cap'])), 1e-3, 1e3)
+        st['pi'] = pi if iters else float(np.clip(pi * (q.sum() / Sx[t]) ** 0.7, 1e-4, 1e5))
+        return x
+
+    mlag = dict(pi=3.0)
+
+    def market_lag(t):
+        # Preis wird aus der Über-/Unternachfrage der Vorstunde gesetzt (gleicher Verzug wie P1)
+        q = np.where(np.where(resp, v[t] >= mlag['pi'], True), d[t], 0.0)
+        x = settle(q, t)
+        mlag['pi'] = float(np.clip(mlag['pi'] * (q.sum() / Sx[t]) ** 0.7, 1e-4, 1e5))
+        return x
+
+    for t in scarce:
+        while pending and pending[0][0] <= t:
+            _, c, h, val = pending.pop(0); est[c, h] = 0.8 * est[c, h] + 0.2 * val
+        h = hod[t]
+        alloc = {'opt': fill_sorted(v[t], d[t], Sx[t]),
+                 'prop': d[t] * Sx[t] / d[t].sum(),
+                 'P0': fill_by_key(A['base'], d[t], Sx[t]),
+                 'P0L': fill_by_key(est[cls, h], d[t], Sx[t]),
+                 'P1': points_daily(t), 'P1u': points_acc('P1u', t, 0),
+                 'P1w': points_acc('P1w', t, 0), 'P1wi': points_acc('P1wi', t, 10),
+                 'M=': fill_sorted(np.where(resp, v[t], np.inf), d[t], Sx[t]),
+                 'Mlag': market_lag(t),
+                 'Mne': fill_sorted(np.where(resp, v[t] * A['inc'], np.inf), d[t], Sx[t])}
+        # P0L: gemessene Ausfallschäden der messbaren Klassen, 24 h Verzug, 10 % Messfehler
+        shed = d[t] - alloc['P0L']
+        for c in range(3):
+            g = cls == c; s = shed[g].sum()
+            if s > 1e-9:
+                pending.append((t + 24, c, h, (v[t][g] * shed[g]).sum() / s * (1 + 0.1 * rng.standard_normal())))
+        for k, x in alloc.items():
+            out[k] += float((v[t] * x).sum())
+            hh_share[k] += float(x[hh].sum() / d[t][hh].sum()) / len(scarce)
+            if k in poor_share:
+                poor_share[k] += float(x[poor].sum() / d[t][poor].sum()) / len(scarce)
+    eff = {k: (out[k] - out['prop']) / (out['opt'] - out['prop']) * 100 for k in out}
+    return dict(efficiency=eff, value=out, hh_served=hh_share, poor_served=poor_share,
+                scarce_hours=int(len(scarce)))
+
+
+if __name__ == '__main__':
+    seeds = [int(s) for s in sys.argv[1:]] or [1, 2, 3, 4, 5]
+    idx, L, S = supply()
+    res = {}
+    for alpha in (1.0, 0.3):
+        for sd in seeds:
+            A = build_agents(idx, L, sd)
+            r = run(A, idx, L, S, alpha, sd)
+            res[f'a{alpha}|s{sd}'] = r
+            print(f'alpha {alpha} seed {sd}', {k: round(x, 1) for k, x in r['efficiency'].items()}, flush=True)
+    (HERE / 'results_wissen.json').write_text(json.dumps(res, indent=2))
