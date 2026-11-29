@@ -88,3 +88,19 @@ vernachlässigbar – ohne Geld und ohne Vergleich von Nutzen zwischen Personen.
   Dezil aus 2022, ±20 % Fehler), nicht die einzelnen Werte. Zuteilung nach diesem Wert,
   sofort je Stunde neu geplant.
 - **W6:** P3 erreicht bei α = 1 mindestens 90 %.
+
+## Gesamttest: Koordination + Verteilung (vorab festgelegt)
+Frage: Wiegt der Vorsprung des Plans bei der Koordination (weniger Mangel) seinen Rückstand
+bei der Verteilung (weniger genutztes Wissen) auf?
+- Physik: knappes Netz (Import ×0,3), Speicher 0,1 % und 1 %, alle ehrlich. Plan = Netz-LP
+  (P2H frei und P2H streng als Schranken), Markt = reiner Markt mit Wärmepreis aus
+  `run_hayek.py`. Aus jedem Lauf die stündliche Strom-Fehlmenge des Gesamtsystems;
+  verfügbare Menge S_t = Last − Fehlmenge.
+- Verteilung: Plan verteilt sein S_t mit P3b, der Markt sein S_t mit M= (Idealfall), M≠ und Mlag.
+  Gleiche 300 Verbraucher und Nutzwerte auf beiden Seiten, 5 Seeds, α = 1 und 0,3.
+- Kennzahl: verlorener Nutzen Σ v·(Bedarf − Zuteilung). Ausgewertet wird **nur 2023**; P3b
+  kalibriert Budget und Klassenstatistik nur auf 2022 (eigene Mangelstunden der Planseite).
+  Wärme ist nicht Teil der Nutzenrechnung, ihre Fehlmenge wird daneben berichtet.
+- **W7:** Plan (Netz-LP + P3b) verliert in 2023 weniger Nutzen als Markt mit M= in allen
+  Kombinationen aus Speicher × α, auch mit P2H streng.
+- **W8:** Getrennt davon, P3b bei fester Physik nur auf 2023 ausgewertet: ≥ 88 % (α = 1).
