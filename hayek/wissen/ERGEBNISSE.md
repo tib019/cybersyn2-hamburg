@@ -154,7 +154,7 @@ die Wärme, der Strom-Nutzen ist in beiden Varianten gleich:
 - **W7 bestätigt, in allen Kombinationen.** Der Plan verliert 4,7- bis 9,6-mal weniger Nutzen
   als der ideale Markt. Er liegt auch klar vor einem Markt, der seinen Mangel mit
   vollkommenem Wissen verteilen würde (254 gegen 1.182 bzw. 102 gegen 607).
-- Grund: Der Markt hat 16- bis 50-mal so viel Strommangel (über 4.000 Mangelstunden pro Jahr
+- Grund: Der Markt hat 17- bis 54-mal so viel Strommangel (über 4.000 Mangelstunden pro Jahr
   gegen 132 bzw. 39). Der Vorteil beim Verteilen kann das nicht ausgleichen.
 - Für die Wärme gilt das nicht ohne Weiteres: Mit strenger P2H-Grenze und 1 % Speicher
   fehlt dem Plan mehr Wärme als dem Markt (5.897 gegen 5.646 GWh). Wärme ist in der
