@@ -169,3 +169,33 @@ klein gegen das Koordinationsproblem, bei dem der Markt verliert. Im Gesamttest 
 Plan, der weniger Wissen nutzt, trotzdem nur ein Fünftel bis ein Zehntel des Nutzens. Grenzen:
 Strom-Nutzen ohne Wärme, ein Gut, drei Knoten, Nutzen zwischen Personen vergleichbar, keine
 Investitionen und keine Innovation.
+
+## Offene Punkte 1 + 2: Wärme im Nutzen, Maße ohne interpersonellen Vergleich (W9, W10)
+`gesamt2.py`, `results_gesamt2.json`. Auswertung 2023, 5 Seeds. Verlorener Nutzen Strom +
+g · Wärme. „Besser unter Plan“ = Anteil der Verbraucher (je 300 für Strom und Wärme), deren
+eigener Verlust unter dem Plan kleiner ist als unter dem Markt. Geldmaß = Verlust in
+Zahlungsbereitschaft (Plan P3b gegen Markt M≠).
+
+| Physik | α | Wärme Plan / Markt | g = 1: Plan / Markt | besser unter Plan | Geldmaß Plan / Markt |
+|---|---|---|---|---|---|
+| 0,1 %, P2H frei | 1 | 2.826 / 4.678 | **3.080** / 5.860 | 91 % | **3.103** / 4.975 |
+| 0,1 %, P2H frei | 0,3 | 4.075 / 9.640 | **4.439** / 11.793 | 59 % | **4.446** / 11.453 |
+| 0,1 %, P2H streng | 1 | 6.227 / 4.678 | 6.482 / **5.860** | 52 % | 6.559 / **4.975** |
+| 0,1 %, P2H streng | 0,3 | 9.404 / 9.640 | **9.768** / 11.793 | 59 % | **9.776** / 11.453 |
+| 1 %, P2H frei | 1 | 2.130 / 4.126 | **2.232** / 4.733 | 89 % | **2.251** / 4.053 |
+| 1 %, P2H frei | 0,3 | 3.012 / 8.634 | **3.127** / 9.738 | 59 % | **3.141** / 9.495 |
+| 1 %, P2H streng | 1 | 5.917 / 4.126 | 6.019 / **4.733** | 47 % | 6.088 / **4.053** |
+| 1 %, P2H streng | 0,3 | 9.033 / 8.634 | **9.149** / 9.738 | 59 % | **9.152** / 9.495 |
+
+- **W9 nicht bestätigt.** Bei g = 1 verliert der Plan mit P2H frei überall weniger (−47 bis −68 %).
+  Mit P2H streng und α = 1 verliert er mehr als der Markt (+11 % bzw. +27 %); bei 1 % Speicher
+  sogar schon bei g = 0,5. Mit α = 0,3 liegt der Plan auch mit P2H streng vorn.
+- **W10 nicht bestätigt, aber knapp.** Die Mehrheit fährt unter dem Plan besser in 7 von 8
+  Fällen (47–91 %). Im Geldmaß liegt der Plan in 6 von 8 Fällen vorn. Ausnahmen sind dieselben
+  beiden Fälle: P2H streng, α = 1.
+- Die Ergebnisse hängen also an einer Annahme zur Wärmeseite: Wie frei darf der Plan
+  Power-to-Heat fahren? „Frei“ ist großzügiger als die Marktregel, „streng“ ist strenger.
+  Die marktgleiche Regel liegt dazwischen und ist nicht gerechnet. Beim Strom gewinnt der Plan
+  robust, bei der Wärme nicht.
+- Die Maße ohne interpersonellen Vergleich ändern das Bild nicht: Sie zeigen dieselbe
+  Richtung wie die Nutzensumme. Der Einwand der Hayek-Seite trifft dieses Ergebnis also nicht.
