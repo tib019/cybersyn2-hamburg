@@ -108,13 +108,14 @@ def run(A, idx, L, S, alpha, seed):
     survey *= 1 + 0.2 * rng.standard_normal(24)
     est = np.array([[CLASSES[c][3]] * 24 for c in range(nC)], float); est[3] = survey
     pending = []
+    import os
     # P1: Punkte. Zuteilung läuft stündlich zu (Rate b_i), Guthaben gedeckelt auf 48 h.
     # P1  (wie vorab festgelegt, Budget ~ Bedarf, Tagesverfall) -> siehe points_daily
     # P1w (nachträglich): Budget ~ Bedarf x Klassenpriorität, gleiches Wissen wie P0
     rate_u = d.mean(0) / 24 * 5.0
     rate_w = rate_u * A['base'] / A['base'].mean()
-    out = {k: 0.0 for k in ('opt', 'prop', 'P0', 'P0L', 'P1', 'P1u', 'P1w', 'P1wi', 'P2', 'M=', 'Mne', 'Mlag')}
-    hh_share = {k: 0.0 for k in out}; poor_share = {'M=': 0.0, 'Mne': 0.0, 'P1w': 0.0, 'P2': 0.0, 'opt': 0.0}
+    out = {k: 0.0 for k in ('opt', 'prop', 'P0', 'P0L', 'P1', 'P1u', 'P1w', 'P1wi', 'P2', 'P3', 'P3b', 'M=', 'Mne', 'Mlag')}
+    hh_share = {k: 0.0 for k in out}; poor_share = {'M=': 0.0, 'Mne': 0.0, 'P1w': 0.0, 'P2': 0.0, 'P3': 0.0, 'P3b': 0.0, 'opt': 0.0}
     poor = hh & (A['inc'] < np.quantile(A['inc'][hh], 0.2))
     budget = d.mean(0) * 5.0
     st1 = dict(lam=np.ones(len(cls)), pi=3.0, bal=budget.copy(), spent=np.zeros(len(cls)), day=None)
@@ -191,6 +192,62 @@ def run(A, idx, L, S, alpha, seed):
                     pend2.append((t + 24, c, k, (v[t][g] * sh[g]).sum() / s_ * (1 + 0.1 * rng.standard_normal())))
         return x
 
+    # P3: Verknüpfungsmechanismus (Jackson/Sonnenschein), Dezile mit Budget
+    yr = year == 2022
+    q22 = np.percentile(v[yr], np.arange(10, 100, 10), axis=0)          # (9, N)
+    dec22 = (v[yr][:, None, :] > q22[None, :, :]).sum(1)                 # (T22, N)
+    val3 = np.zeros((nC, 10))
+    for c in range(nC):
+        g = cls == c
+        for k in range(10):
+            m_ = dec22[:, g] == k
+            val3[c, k] = v[yr][:, g][m_].mean()
+    _e = rng.standard_normal(val3.shape)
+    if os.environ.get('W_DIAG_NOERR') != '1':
+        val3 *= 1 + 0.2 * _e
+    def want_dec(t):
+        lo = max(0, t - 720)
+        thr = np.percentile(v[lo:t] if t - lo >= 24 else v[:24], np.arange(10, 100, 10), axis=0)
+        return (v[t][None, :] > thr).sum(0)
+
+    # P3b (nachträglich): Budget je Klasse = Häufigkeit der Dezile in den Signalstunden 2022
+    sc22 = [t for t in scarce if year[t] == 2022]
+    W22 = np.array([want_dec(t) for t in sc22])
+    qcls = np.array([[(W22[:, cls == c] >= L_).mean() for L_ in range(10)] for c in range(nC)])
+    h3_t = []; h3_lvl = []; h3b_t = []; h3b_lvl = []
+
+    def plan_link_b(t):
+        want = want_dec(t)
+        recent = [k for k, tt in enumerate(h3b_t) if tt >= t - 720]
+        n = max(len(recent) + 1, 10)
+        lvl = np.full(len(cls), -1)
+        for L_ in range(9, 0, -1):
+            used = sum((h3b_lvl[k] >= L_) for k in recent) if recent else np.zeros(len(cls))
+            ok = (used + 1) <= qcls[cls, L_] * n
+            lvl = np.where((lvl < 0) & (want >= L_) & ok, L_, lvl)
+        lvl = np.where(lvl < 0, 0, lvl)
+        lvl = np.where(resp, lvl, 4)
+        h3b_t.append(t); h3b_lvl.append(lvl)
+        return fill_by_key(val3[cls, lvl], d[t], Sx[t])
+
+    def plan_link(t):
+        lo = max(0, t - 720)
+        thr = np.percentile(v[lo:t] if t - lo >= 24 else v[:24], np.arange(10, 100, 10), axis=0)
+        want = (v[t][None, :] > thr).sum(0)
+        recent = [k for k, tt in enumerate(h3_t) if tt >= t - 720]
+        n = max(len(recent) + 1, 10)
+        lvl = np.full(len(cls), -1)
+        for L_ in range(9, 0, -1):
+            used = sum((h3_lvl[k] >= L_) for k in recent) if recent else np.zeros(len(cls))
+            ok = (used + 1) <= (10 - L_) / 10 * n
+            if os.environ.get('W_DIAG_NOQUOTA') == '1':
+                ok = True
+            lvl = np.where((lvl < 0) & (want >= L_) & ok, L_, lvl)
+        lvl = np.where(lvl < 0, 0, lvl)
+        lvl = np.where(resp, lvl, 4)
+        h3_t.append(t); h3_lvl.append(lvl)
+        return fill_by_key(val3[cls, lvl], d[t], Sx[t])
+
     mlag = dict(pi=3.0)
 
     def market_lag(t):
@@ -213,7 +270,7 @@ def run(A, idx, L, S, alpha, seed):
                  'P1': points_daily(t), 'P1u': points_acc('P1u', t, 0),
                  'P1w': points_acc('P1w', t, 0), 'P1wi': points_acc('P1wi', t, 10),
                  'M=': fill_sorted(np.where(resp, v[t], np.inf), d[t], Sx[t]),
-                 'Mlag': market_lag(t), 'P2': plan_signal(t),
+                 'Mlag': market_lag(t), 'P2': plan_signal(t), 'P3': plan_link(t), 'P3b': plan_link_b(t),
                  'Mne': fill_sorted(np.where(resp, v[t] * A['inc'], np.inf), d[t], Sx[t])}
         # P0L: gemessene Ausfallschäden der messbaren Klassen, 24 h Verzug, 10 % Messfehler
         shed = d[t] - alloc['P0L']

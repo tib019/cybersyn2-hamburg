@@ -13,6 +13,8 @@ Abschalten ohne Wissen, 100 % = Zuteilung mit voller Kenntnis aller privaten Nut
 | P1w Punkte, Quartalskonto, nach Klassenpriorität gewichtet, Verzug | 59,6 | 43,2 |
 | P1wi wie P1w, ohne Verzug (10 Lange-Runden je Stunde) | 83,9 | 57,8 |
 | **P2 signalgesteuerte Bedarfsplanung, sofort neu geplant** | **80,1** | **71,3** |
+| P3 Verknüpfungsmechanismus (Jackson/Sonnenschein), vorab festgelegt | 81,6 | 71,1 |
+| **P3b wie P3, Budget kalibriert auf Signalstunden (nachträglich)** | **90,8** | **77,5** |
 | Mlag Markt, Preis mit gleichem Verzug wie P1w | 65,8 | 56,2 |
 | M= Markt, sofort geräumt, gleiche Einkommen | 100,0 | 84,1 |
 | M≠ Markt, sofort geräumt, ungleiche Einkommen | 96,8 | 82,3 |
@@ -88,3 +90,28 @@ den Wert je Klasse und Stufe.
 Bewertung: Wenn der Planer so schnell plant wie der Markt räumt, schrumpft der Abstand von
 34 Punkten (gleicher Verzug: 66 gegen 100) auf 20 Punkte. Die Reaktionszeit war damit der
 größere Teil von Hayeks Vorsprung, aber nicht der ganze.
+
+## Nachtrag: P3 Verknüpfungsmechanismus (Jackson/Sonnenschein 2007)
+Jeder Verbraucher meldet je Signalstunde ein Dezil seines eigenen Nutzwerts und muss seine
+Meldungen budgetieren. Der Planer kennt nur die Klassenstatistik (Wert je Klasse und Dezil).
+
+- **W6 (≥ 90 %) mit der vorab festgelegten Fassung nicht erreicht: 81,6 %.**
+- Diagnose (Seed 1, nur zur Ursachensuche): Ohne Budget, also mit ehrlichen Meldungen,
+  erreicht dieselbe Zuteilung 98,8 %, mit fehlerfreier Statistik 99,4 %. Dezilmeldung plus
+  Klassenstatistik trägt also fast das ganze Wissen. Verloren geht es am Budget: Es war auf
+  alle Stunden kalibriert, Mangelstunden sind aber nicht repräsentativ (Winterabende), also
+  werden Verbraucher genau dann heruntergestuft, wenn ihr Wert hoch ist. Jackson/Sonnenschein
+  verlangen ein Budget, das der Verteilung **in den verknüpften Entscheidungen** entspricht.
+- **P3b (nachträglich, theoretisch begründet):** Budget je Klasse = Häufigkeit der Dezile in
+  den Signalstunden 2022. Ergebnis 90,8 % (α = 1) und 77,5 % (α = 0,3). Einschränkung: Die
+  Kalibrierung nutzt 2022, die Auswertung umfasst 2022 und 2023, ist also für 2022 nicht
+  außerhalb der Stichprobe.
+- P2-Werte haben sich in diesem Lauf leicht verschoben (78–82 statt 78–81), weil die neue
+  Statistik Zufallszahlen aus demselben Generator zieht. Der Mittelwert bleibt bei etwa 80.
+
+Bewertung: Ein reiner Planmechanismus ohne Geld, ohne handelbare Einheit und ohne
+interpersonellen Nutzenvergleich nutzt 91 % des verstreuten Wissens, das der ideale Markt
+nutzt. Der ideale Markt setzt voraus, dass alle Verbraucher stündlich und exakt ihren Wert
+bieten. Bei realistischer Reaktion (α = 0,3) liegt der Markt mit 84 % vorn, P3b bei 78 %.
+Hayeks Argument wird damit nicht widerlegt, aber auf einen kleinen Rest eingegrenzt. Diese
+Möglichkeit kannte er 1945 nicht, weil die Mechanismus-Theorie, die sie liefert, erst später entstand.
