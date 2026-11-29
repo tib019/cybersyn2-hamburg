@@ -260,6 +260,7 @@ def run(A, idx, L, S, alpha, seed, eval_year=None, ONLY=None, calib_hours=None):
         return x
 
     n_eval = 0; full = 0.0
+    ag_lost = {}; wtp_lost = {}
     for t in scarce:
         while pending and pending[0][0] <= t:
             _, c, h, val = pending.pop(0); est[c, h] = 0.8 * est[c, h] + 0.2 * val
@@ -288,15 +289,20 @@ def run(A, idx, L, S, alpha, seed, eval_year=None, ONLY=None, calib_hours=None):
         n_eval += 1; full += float((v[t] * d[t]).sum())
         for k, x in alloc.items():
             out[k] += float((v[t] * x).sum())
+            ag_lost[k] = ag_lost.get(k, 0.0) + v[t] * (d[t] - x)
+            wtp_lost[k] = wtp_lost.get(k, 0.0) + float((v[t] * A['inc'] * (d[t] - x)).sum())
             hh_share[k] += float(x[hh].sum() / d[t][hh].sum())
             if k in poor_share:
                 poor_share[k] += float(x[poor].sum() / d[t][poor].sum())
         for k in [k for k in out if k not in alloc]:
             out[k] = float('nan')
-    eff = {k: (out[k] - out['prop']) / (out['opt'] - out['prop']) * 100 for k in out}
+    den = out['opt'] - out['prop']
+    eff = {k: ((out[k] - out['prop']) / den * 100 if abs(den) > 1e-12 else float('nan')) for k in out}
     hh_share = {k: x / max(n_eval, 1) for k, x in hh_share.items()}
     poor_share = {k: x / max(n_eval, 1) for k, x in poor_share.items()}
     return dict(efficiency=eff, value=out, lost={k: full - x for k, x in out.items()},
+                agent_lost={k: np.asarray(x, float) if not np.isscalar(x) else np.zeros(len(cls)) for k, x in ag_lost.items()},
+                wtp_lost=wtp_lost,
                 hh_served=hh_share, poor_served=poor_share, scarce_hours=int(len(scarce)),
                 eval_hours=n_eval)
 

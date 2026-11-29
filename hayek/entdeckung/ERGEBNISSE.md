@@ -35,7 +35,7 @@ mit denen des Vorjahres.
   Fehlmenge, vorausschauend sogar 10- bis 20-mal weniger als jede Planvariante.
 
 ## Bewertung
-1. **Kosten:** In allen Szenarien baut der Plan billiger als der Markt (PlanMean −12 bis −29 %).
+1. **Kosten:** In allen Szenarien baut der Plan billiger als der Markt (PlanMean −11 bis −29 %).
    Der Markt baut vor allem viel mehr Speicher (16–19 GW Batterie, die der Plan gar nicht
    baut). Jeder Investor sieht den Knappheitspreis, alle bauen gleichzeitig und
    kannibalisieren sich gegenseitig. Hier ist das Modell zuungunsten des Markts vereinfacht:
