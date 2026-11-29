@@ -1,0 +1,65 @@
+{
+  "sf0.001|lie0|netlp|naive": {
+    "unmet_gwh": 2987.1198905621527,
+    "unmet_by_node": {
+      "HH": 352.2567433937056,
+      "SH": 365.6482667509912,
+      "NDS": 2269.214880417456
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie1|netlp|naive": {
+    "unmet_gwh": 3520.0935249093095,
+    "unmet_by_node": {
+      "HH": 399.1537390285348,
+      "SH": 438.05535855532605,
+      "NDS": 2682.8844273254485
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie1|netlp|audit": {
+    "unmet_gwh": 2987.124320427981,
+    "unmet_by_node": {
+      "HH": 352.2567884904164,
+      "SH": 365.666390631838,
+      "NDS": 2269.2011413057267
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie2|netlp|naive": {
+    "unmet_gwh": 4135.443693437255,
+    "unmet_by_node": {
+      "HH": 512.232851508816,
+      "SH": 545.1257363081243,
+      "NDS": 3078.0851056203155
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie2|netlp|audit": {
+    "unmet_gwh": 2987.989617278593,
+    "unmet_by_node": {
+      "HH": 352.25678849041634,
+      "SH": 365.6663906318385,
+      "NDS": 2270.0664381563383
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie3|netlp|naive": {
+    "unmet_gwh": 5410.507014336242,
+    "unmet_by_node": {
+      "HH": 1020.2764226711787,
+      "SH": 792.0938230242687,
+      "NDS": 3598.1367686407943
+    },
+    "elec_heat_demand_gwh": 186599.44
+  },
+  "sf0.001|lie3|netlp|audit": {
+    "unmet_gwh": 2988.154711227611,
+    "unmet_by_node": {
+      "HH": 352.2567884904164,
+      "SH": 365.66639063183845,
+      "NDS": 2270.2315321053566
+    },
+    "elec_heat_demand_gwh": 186599.44
+  }
+}

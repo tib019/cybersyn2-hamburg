@@ -48,3 +48,48 @@ eine echte Optimierung über alle drei Knoten (Netz-LP).
 Für messbare Güter wie Energie ist Hayeks Anreizproblem durch Kontrolle (Zählerprüfung)
 lösbar, ohne Preise und ohne Effizienzverlust. Hayeks Wissensproblem (Präferenzen, die
 nicht gemessen werden können) testet dieser Aufbau nicht.
+
+## Nachtrag: Netz-LP statt Regel-Meta-Controller
+Code: `hayek/network_lp.py`, `hayek/run_netlp.py`. Planer = Receding-Horizon-LP über alle
+drei Knoten und alle Leitungen (24 h, HiGHS), auf **gemeldeten** Daten: Stunde 0 aus der
+Meldung, Stunden 1–23 als Prognose mit dem bekannten Fehlermodell. Ausgeführt wird mit
+den echten Werten; Abweichungen fängt jeder Knoten lokal ab (Speicher, freier Import,
+sonst ungedeckt). Lügner melden Bedarf ×1,35 und Speicher ×0,5 wie oben. Die Zählerprüfung
+bereinigt die Meldungen mit dem Verhältnis gemessen/gemeldet (24 h Verzug, 168 h Fenster).
+Gleiche Hardware wie Markt und Regelplaner (Mehrproduktion bis 20 %, Notfallimport ×1,5
+im Winter, P2H bis 0,5 GWh/h). Knappes Netz, Import ×0,3. Ungedeckt in GWh, 2022–23:
+
+| Lügner | Netz-LP naiv | Netz-LP Prüfung | alter Regelplaner naiv | Markt |
+|---|---|---|---|---|
+| Speicher 0,1 % | | | | |
+| keine | 2.987 | 2.987 | 11.092 | 10.013 |
+| HH | 3.520 | 2.987 | 10.173 | 10.285 |
+| HH + SH | 4.135 | 2.988 | 10.029 | 10.580 |
+| alle | 5.411 | 2.988 | 10.307 | 12.171 |
+| Speicher 1 % | | | | |
+| keine | 2.008 | 2.008 | 5.539 | 8.069 |
+| HH | 2.539 | 2.008 | 5.180 | 8.325 |
+| alle | 4.069 | 2.006 | 5.344 | 9.714 |
+
+**Fairness-Check P2H.** Der LP darf P2H frei bis 0,5 GWh/h fahren. Der Markt darf das nur
+aus eigenem Überschuss, aus Import nur bis 0,3 × Importgrenze. Gegenprobe mit einer
+strengeren Grenze für den LP, nämlich immer höchstens 0,3 × Importgrenze, auch bei
+Überschuss: ehrlich 6.393 GWh (0,1 %) bzw. 5.942 GWh (1 %). Die
+marktgleiche Regel liegt zwischen beiden Varianten, ist aber nicht linear und deshalb nicht
+gerechnet. Ein großer Teil des LP-Vorsprungs kommt also aus der Wärmeseite (P2H).
+
+### Bewertung
+- **Gegen den Markt hält das Ergebnis in beiden Schranken:** Netz-LP 2.987–6.393 GWh
+  gegen 10.013 (0,1 %) und 2.008–5.942 gegen 8.069 (1 %). Der Befund „ehrlicher Markt
+  schlägt ehrlichen Planer“ war ein Artefakt des Regel-Meta-Controllers.
+- **Gegen den alten Regelplaner** ist der LP bei 0,1 % in beiden Schranken besser. Bei 1 %
+  ist er in der strengen Schranke etwas schlechter (5.942 gegen 5.539). Dieser Vergleich
+  ist also nicht eindeutig.
+- **E1 ist mit dem Netz-LP bestätigt:** Der naive Planer verliert mit wachsendem
+  Lügenanteil (+18 %, +38 %, +81 % bei 0,1 %). Das frühere „Lügen hilft“ lag daran,
+  dass der Meta-Controller zu wenig teilte.
+- **E2 bestätigt, und zwar vollständig:** Die Zählerprüfung stellt in allen Fällen das
+  ehrliche Ergebnis her (Abweichung < 0,1 %).
+- Auch der lügende Netz-LP bleibt deutlich vor dem ehrlichen Markt (5.411 gegen 10.013).
+
+Grenze unverändert: messbare Güter. Das Wissensproblem ist ein eigener Test.
