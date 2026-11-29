@@ -19,6 +19,13 @@ WINTER_MONTHS = [10, 11, 12, 1, 2, 3]
 P2H_EFFICIENCY = 0.95
 P2H_MAX_GWH_H  = 0.5
 
+# Prognose-Parameter (siehe forecast.py)
+FC_HORIZON_H = 24     # über diesen Horizont wird vorgeladen
+FC_MARGIN    = 1.10   # Sicherheitsaufschlag auf den prognostizierten Bedarf
+
+# Knotenliste (wird von cybersyn_nordde.py aus node_base importiert)
+NODES = ['HH', 'SH', 'NDS']
+
 
 class NodeConfig:
     """Konfiguration für einen regionalen Knoten."""
@@ -121,7 +128,9 @@ class RegionalNode:
 
     def step(self, timestamp, elec_prod, elec_demand,
              heat_supply, heat_demand, is_crisis_period,
-             transfer_in_elec=0.0, transfer_in_heat=0.0):
+             transfer_in_elec=0.0, transfer_in_heat=0.0,
+             storage_draw_elec=0.0, storage_draw_heat=0.0,
+             fc_elec_short=None, fc_heat_short=None):
         """
         Ein Zeitschritt für diesen Knoten.
         transfer_in_*: Energie vom Meta-Controller (Solidaritätstransfer).
@@ -131,12 +140,35 @@ class RegionalNode:
         hour  = timestamp.hour
         cfg   = self.cfg
 
+        # ── Solidaritätsabgabe aus dem eigenen Speicher (vom Meta-Controller) ─
+        drawn_e = min(storage_draw_elec, self.elec_storage)
+        drawn_h = min(storage_draw_heat, self.heat_storage)
+        self.elec_storage -= drawn_e
+        self.heat_storage -= drawn_h
+
         import_cap = cfg.import_cap_crisis if is_crisis_period else cfg.import_cap_normal
 
+        # ── Prognose (forecast.py): Speicherbedarf der nächsten H Stunden ────
+        use_fc = fc_elec_short is not None
+        fc_e = (fc_elec_short or 0.0) * FC_MARGIN
+        fc_h = (fc_heat_short or 0.0) * FC_MARGIN
+
+        # Speicheranteil, den der Notfallcheck je Stunde ansetzt: ohne Prognose
+        # pauschal 10 %; mit Prognose die volle Entladerate, solange der Speicher
+        # den prognostizierten Bedarf deckt (dann ist Abwurf nicht nötig).
+        e_store_avail = (min(self.elec_storage, cfg.elec_storage_rate)
+                         if use_fc and self.elec_storage >= fc_e else self.elec_storage * 0.1)
+        h_store_avail = (min(self.heat_storage, cfg.heat_storage_rate)
+                         if use_fc and self.heat_storage >= fc_h else self.heat_storage * 0.1)
+
         # ── Algedonic Check ─────────────────────────────────────────────────
-        max_possible = elec_prod * 1.20 + import_cap + self.elec_storage * 0.1 + transfer_in_elec
+        max_possible = elec_prod * 1.20 + import_cap + e_store_avail + transfer_in_elec
         elec_def_ratio = max(0.0, (elec_demand - max_possible) / max(elec_demand, 0.001))
-        heat_max = heat_supply + self.heat_storage * 0.1 + transfer_in_heat
+        # Eigene Power-to-Heat-Kapazität mitzählen, sonst wirft der Kanal
+        # Wärmelast ab, die P2H selbst decken könnte (Über-Rationierung).
+        p2h_heat_potential = min(P2H_MAX_GWH_H, import_cap * 0.3) * P2H_EFFICIENCY
+        heat_max = (heat_supply + h_store_avail + transfer_in_heat
+                    + p2h_heat_potential)
         heat_def_ratio = max(0.0, (heat_demand - heat_max) / max(heat_demand, 0.001))
         shed = self.alg.step(timestamp, elec_def_ratio, heat_def_ratio,
                              elec_demand, heat_demand)
@@ -145,6 +177,9 @@ class RegionalNode:
 
         # ── MPC: saisonaler Speicherdruck ────────────────────────────────────
         elec_pressure = self.get_storage_pressure(self.elec_storage, month, cfg.elec_storage_cap)
+        if use_fc:
+            # Prognostizierter Bedarf hebt das Speicherziel an
+            elec_pressure = max(elec_pressure, (fc_e - self.elec_storage) / cfg.elec_storage_cap)
         prod_boost    = min(1.20, 1.0 + max(0, elec_pressure) * 0.3)
         elec_prod_adj = elec_prod * prod_boost
 
@@ -152,6 +187,11 @@ class RegionalNode:
         raw_deficit    = max(0.0, elec_d - elec_prod_adj - transfer_in_elec)
         effective_cap  = import_cap * (1.5 if month in WINTER_MONTHS and raw_deficit > import_cap * 0.8 else 1.0)
         elec_import    = min(raw_deficit, effective_cap)
+        if use_fc and fc_e > self.elec_storage:
+            # Vorladen: Lücke bis zum prognostizierten Bedarf über den Horizont verteilt
+            pre = min(effective_cap - elec_import, (fc_e - self.elec_storage) / FC_HORIZON_H,
+                      cfg.elec_storage_rate)
+            elec_import += max(0.0, pre)
         elec_avail     = elec_prod_adj + elec_import + transfer_in_elec
 
         # Power-to-Heat
@@ -162,6 +202,11 @@ class RegionalNode:
         else:
             p2h = max(0.0, min(elec_balance, P2H_MAX_GWH_H,
                                max(heat_def_raw, 0) / P2H_EFFICIENCY + 0.1)) if elec_balance > 0 else 0.0
+        if use_fc and fc_h > self.heat_storage:
+            # Wärmespeicher vorausschauend per P2H vorfüllen
+            p2h_pre = min(P2H_MAX_GWH_H - p2h, (fc_h - self.heat_storage) / FC_HORIZON_H / P2H_EFFICIENCY,
+                          cfg.heat_storage_rate / P2H_EFFICIENCY)
+            p2h += max(0.0, p2h_pre)
         elec_demand_eff = elec_d + p2h
         extra_for_p2h   = max(0.0, elec_demand_eff - elec_avail)
         if extra_for_p2h > 0:
@@ -213,8 +258,15 @@ class RegionalNode:
         heat_deficit = max(0.0, heat_d - heat_supply_out)
 
         # ── Krisenstatus aktualisieren ────────────────────────────────────────
-        total_deficit_ratio = (elec_deficit / max(elec_d, 0.001) * 0.6 +
-                               heat_deficit / max(heat_d, 0.001) * 0.4)
+        # Krise = ungedeckter Bedarf INKLUSIVE abgeworfener Last. Vorher zählte
+        # nur das Restdefizit nach dem Lastabwurf; der Algedonic Channel hat die
+        # Krise also selbst unsichtbar gemacht und die Meta-Ebene nie ausgelöst.
+        elec_shed = elec_demand - elec_d
+        heat_shed = heat_demand - heat_d
+        need_elec = elec_deficit + elec_shed
+        need_heat = heat_deficit + heat_shed
+        total_deficit_ratio = (need_elec / max(elec_demand, 0.001) * 0.6 +
+                               need_heat / max(heat_demand, 0.001) * 0.4)
         if total_deficit_ratio > 0.10:
             self.crisis_hours += 1
         else:
@@ -243,4 +295,15 @@ class RegionalNode:
             'p2h':           p2h,
             'alg_active':    bool(shed.get('elec', 0) > 0 or shed.get('heat', 0) > 0),
             'in_crisis':     self.in_crisis,
+            'need_elec':     need_elec,
+            'need_heat':     need_heat,
+            # Abgabefähige Speicherreserve: oberhalb von 20 % Füllstand, ratenbegrenzt
+            'reserve_elec':  max(0.0, min(cfg.elec_storage_rate,
+                                          self.elec_storage - 0.20 * cfg.elec_storage_cap)),
+            'reserve_heat':  max(0.0, min(cfg.heat_storage_rate,
+                                          self.heat_storage - 0.20 * cfg.heat_storage_cap)),
+            '_caps':         {'elec_soc_ratio': self.elec_storage / max(cfg.elec_storage_cap, 1e-9),
+                              'heat_soc_ratio': self.heat_storage / max(cfg.heat_storage_cap, 1e-9)},
+            'drawn_elec':    drawn_e,
+            'drawn_heat':    drawn_h,
         }

@@ -5,20 +5,20 @@ Korrekte Filter und Einheiten:
 - Stundenwert = Summe von 4 Viertelstunden = MWh/h
 - GWh = MWh / 1000
 
-Korrekte Filter-IDs:
+Korrekte Filter-IDs (korrigiert Nov. 2026; die alte Zuordnung war falsch):
 - 410  = Realisierter Stromverbrauch (Netzlast gesamt) [MWh/15min]
-- 1223 = Biomasse                                      [MWh/15min]
-- 1224 = Wasserkraft                                   [MWh/15min]
+- 4066 = Biomasse                                      [MWh/15min]
+- 1226 = Wasserkraft                                   [MWh/15min]
 - 1225 = Wind Offshore                                 [MWh/15min]
-- 1226 = Wind Onshore                                  [MWh/15min]
-- 1227 = Photovoltaik                                  [MWh/15min]
+- 4067 = Wind Onshore                                  [MWh/15min]
+- 4068 = Photovoltaik                                  [MWh/15min]
 - 1228 = Sonstige Erneuerbare                          [MWh/15min]
-- 1229 = Kernenergie                                   [MWh/15min]
-- 1230 = Braunkohle                                    [MWh/15min]
-- 1231 = Steinkohle                                    [MWh/15min]
-- 1232 = Erdgas                                        [MWh/15min]
-- 1233 = Pumpspeicher                                  [MWh/15min]
-- 1234 = Sonstige Konventionelle                       [MWh/15min]
+- 1224 = Kernenergie                                   [MWh/15min]
+- 1223 = Braunkohle                                    [MWh/15min]
+- 4069 = Steinkohle                                    [MWh/15min]
+- 4071 = Erdgas                                        [MWh/15min]
+- 4070 = Pumpspeicher                                  [MWh/15min]
+- 1227 = Sonstige Konventionelle                       [MWh/15min]
 """
 
 import requests
@@ -33,18 +33,18 @@ BASE_URL = "https://www.smard.de/app/chart_data"
 
 FILTERS = {
     'last':           410,    # Netzlast gesamt
-    'biomasse':       1223,
-    'wasserkraft':    1224,
+    'biomasse':       4066,   # korrigiert (vorher 1223 = Braunkohle)
+    'wasserkraft':    1226,   # korrigiert (vorher 1224 = Kernenergie)
     'wind_offshore':  1225,
-    'wind_onshore':   1226,
-    'solar':          1227,
+    'wind_onshore':   4067,   # korrigiert (vorher 1226 = Wasserkraft)
+    'solar':          4068,   # korrigiert (vorher 1227 = Sonstige Konv.)
     'sonstige_ee':    1228,
-    'kernenergie':    1229,
-    'braunkohle':     1230,
-    'steinkohle':     1231,
-    'erdgas':         1232,
-    'pumpspeicher':   1233,
-    'sonstige_kw':    1234,
+    'kernenergie':    1224,
+    'braunkohle':     1223,
+    'steinkohle':     4069,
+    'erdgas':         4071,
+    'pumpspeicher':   4070,
+    'sonstige_kw':    1227,
 }
 
 CACHE_DIR = 'smard_cache_v2'

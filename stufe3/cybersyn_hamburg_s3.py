@@ -7,6 +7,8 @@ Vergleich: Cybersyn MPC vs. reaktiver Markt
 Stresstest: Kältewelle -15°C für 72h (Jan 2023)
 """
 
+import os
+from pathlib import Path
 import pandas as pd
 import numpy as np
 import json
@@ -31,8 +33,12 @@ def load_all_data():
     sector  = compute_sector_data(weather)
 
     # Strom-Daten aus Stufe 2
-    elec = pd.read_csv('/home/ubuntu/cybersyn2/stufe2/hamburg_hourly_v2.csv',
-                       index_col=0)
+    # Standard: korrigierte Daten v3 (v2 hatte falsche SMARD-IDs, siehe
+    # data/stufe2/build_hamburg_hourly_v3.py). Mit CYBERSYN_ELEC_DATA überschreibbar.
+    path = os.environ.get('CYBERSYN_ELEC_DATA', str(Path(__file__).resolve().parent.parent
+                                                    / 'data' / 'stufe2' / 'hamburg_hourly_v3.csv'))
+    elec = pd.read_csv(path, index_col=0)
+    elec = elec[~elec.index.duplicated()]
     elec.index = pd.to_datetime(elec.index, utc=True)
 
     # Auf 2022-2023 beschränken und alignieren

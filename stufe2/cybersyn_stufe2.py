@@ -21,6 +21,8 @@ Modellarchitektur:
   - Lastabwurf: Industrie → KMU → Haushalte (kritische Infra: nie)
 """
 
+import os
+from pathlib import Path
 import pandas as pd
 import numpy as np
 import matplotlib
@@ -53,11 +55,16 @@ KI = 0.10
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def load_data():
-    df = pd.read_csv('hamburg_hourly_v2.csv', index_col=0)
+    # Standard: korrigierte Daten v3 (v2 hatte falsche SMARD-IDs, siehe
+    # data/stufe2/build_hamburg_hourly_v3.py). Mit CYBERSYN_ELEC_DATA überschreibbar.
+    path = os.environ.get('CYBERSYN_ELEC_DATA', str(Path(__file__).resolve().parent.parent
+                                                    / 'data' / 'stufe2' / 'hamburg_hourly_v3.csv'))
+    df = pd.read_csv(path, index_col=0)
     df.index = pd.to_datetime(df.index, utc=True)
     df = df.sort_index()
     df = df.interpolate(method='time', limit=3)
-    df = df.fillna(method='ffill', limit=6).fillna(method='bfill', limit=6)
+    df = df[~df.index.duplicated()]
+    df = df.ffill(limit=6).bfill(limit=6)
 
     # Import-Kapazität: Krise = Nov–Feb
     mask_crisis = (

@@ -9,13 +9,31 @@ Ein laufendes kybernetisches Modell, das beweist: **Bedarf + Kapazität schlagen
 
 ## Das Argument
 
-| Stufe | Daten | Methode | Cybersyn Defizit | Markt Defizit | Reduktion |
+Ungedeckter Bedarf, gemessen gegen den vollen Bedarf (abgeworfene Last zählt als ungedeckt).
+Stufe 3–4: Der Markt hat dieselbe Hardware wie Cybersyn und handelt nur nach Preisen.
+
+| Stufe | Daten | Methode | Cybersyn | Markt | Reduktion |
 |---|---|---|---|---|---|
 | **1** | Eurostat Jahreswerte 1990–2024 | PI-Regler | 2.563 GWh | 6.411 GWh | **–60%** |
-| **2** | SMARD Stundenwerte 2022–2023 | PI + Algedonic Channel | 200 GWh | 1.705 GWh | **–88%** |
-| **3** | SMARD + Open-Meteo 2022–2023 | MPC 72h + Sektorkopplung | 482 GWh | 2.958 GWh | **–84%** |
+| **2** | SMARD + Energy-Charts 2022–2023 (korrigiert) | PI + Algedonic Channel | 676 GWh | 1.000 GWh | **–32%** |
+| **3** | wie Stufe 2 + Wetter | Sektorkopplung, fairer Markt | 410 GWh | 2.252 GWh | **–82%** |
+| **4** | Regionalprofile HH/SH/NDS | Prognose-MPC + Solidarität | Wärme 93,7 % | Wärme 89,3 % | Strom 100 % vs. 99,5 % |
 
-Kältewelle-Stresstest (-15°C, 72h): **Cybersyn 86,2% vs. Markt 63,8%** Versorgungsrate.
+Kältewelle-Stresstest (Stufe 3): Cybersyn 88,5 % vs. fairer Markt 87,9 %; ein Markt mit
+höchstens 3 h Preisverzögerung liegt hier knapp vorn. Details und alle Korrekturen: `paper/main.tex`.
+
+Robustheit (Paper, Abschnitt 4.6): Gegen einen Markt mit derselben Prognose und vollem Import
+schrumpft der Vorsprung auf 24–32 % weniger ungedeckten Bedarf (Stufe 3) bzw. 0,1–3,3 Punkte
+Wärme (Stufe 4). In der Kältewelle ist ein Markt mit mindestens 60 % Import 4–6 Punkte besser.
+Mit echtem LP-MPC (`stufe3/mpc_lp.py`) und fairem Tuning beider Seiten (2022 eingestellt, 2023 getestet,
+`stufe3/tune_s3.py`) zieht Cybersyn in der Kältewelle mit einem sofort reagierenden Markt gleich und lässt
+7–8 % weniger Bedarf ungedeckt als ein Markt mit 6 h Preisverzögerung.
+
+> **Korrektur (Nov. 2026):** `fetch_smard_v2.py` nutzte falsche SMARD-IDs; in `hamburg_hourly_v2.csv`
+> fehlen Wind an Land und PV (die Spalten enthalten Braunkohle, Kernenergie, Wasserkraft und
+> sonstige Konventionelle). Stufe 2/3 nutzen jetzt `data/stufe2/hamburg_hourly_v3.csv`
+> (Aufbau: `data/stufe2/build_hamburg_hourly_v3.py`). Richtige IDs: 4066 Biomasse,
+> 4067 Wind an Land, 4068 Photovoltaik.
 
 ---
 
@@ -34,7 +52,8 @@ cybersyn2-hamburg/
 │   └── BERICHT_STUFE2.pdf
 ├── stufe3/              # Sektorkopplung: Strom + Wärme + Verkehr
 │   ├── cybersyn_hamburg_s3.py   # Hauptsimulation
-│   ├── mpc_controller.py        # MPC-Regler (72h Vorausschau)
+│   ├── mpc_controller.py        # Regler mit saisonalen Speicherzielen (ohne Prognose)
+│   ├── fair_market_s3.py        # fairer Marktvergleich + Preisverzögerung
 │   ├── sector_coupling.py       # Algedonic Channel + Marktmodell
 │   ├── weather_api.py           # Open-Meteo Wetterdaten
 │   ├── visualize_stufe3.py      # Visualisierungen
@@ -87,7 +106,7 @@ Stufe 2: Hamburg, Strom, Stundenwerte         ✅
          + Algedonic Channel
 Stufe 3: Hamburg, Sektorkopplung              ✅
          (Strom + Wärme + Verkehr) + MPC 72h
-Stufe 4: Norddeutschland (in Entwicklung)     🔄
+Stufe 4: Norddeutschland (HH/SH/NDS), Prognose-MPC, fairer Markt  ✅
          Viable System Model: Hamburg + SH + NDS
 ```
 

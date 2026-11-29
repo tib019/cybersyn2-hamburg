@@ -37,6 +37,15 @@ def load_or_fetch_weather():
             d = json.load(f)
         print("  Wetterdaten aus Cache geladen.")
     except FileNotFoundError:
+        # Offline-Rückfall: Wetter aus den im Repo liegenden Sektordaten
+        from pathlib import Path
+        repo_sector = Path(__file__).resolve().parent.parent / 'data' / 'stufe3' / 'sector_data.csv'
+        if repo_sector.exists():
+            print("  Wetterdaten aus data/stufe3/sector_data.csv geladen.")
+            sd = pd.read_csv(repo_sector, index_col=0)
+            sd.index = pd.to_datetime(sd.index, utc=True)
+            sd = sd[~sd.index.duplicated()].sort_index()
+            return sd[['temp_c', 'solar_wm2', 'wind_ms']]
         print("  Lade Wetterdaten von Open-Meteo...")
         url = "https://archive-api.open-meteo.com/v1/archive"
         params = {

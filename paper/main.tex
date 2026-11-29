@@ -58,23 +58,30 @@ Inspired by Stafford Beer's Viable System Model and the Chilean Cybersyn project
 subsequently a Model Predictive Controller (MPC) operating \emph{without} price
 signals, using physical supply--demand balance as the sole feedback variable.
 Four validation stages are presented: (1)~annual resolution using Eurostat data for
-Hamburg, 1990--2024; (2)~hourly resolution using SMARD API data, 2022--2023, with
-Beer's Algedonic Channel for crisis response; (3)~multi-sector coupling integrating
-electricity, heat, and electric vehicle mobility with 72-hour predictive foresight;
-and (4)~regional fractal networking across three nodes---Hamburg, Schleswig-Holstein,
-and Lower Saxony---implementing inter-regional solidarity transfers.
-Results consistently demonstrate that demand-based cybernetic control outperforms a
-reactive price-signal market model: supply deficit reductions of 60--88\% in
-single-node scenarios, and 100\% supply rate under all stress scenarios in the
-regional network.
-Winter crisis resilience is $23\times$ superior in Stage~2 (hourly), and the market
-mechanism collapses to 63.8\% supply rate under a cold-wave scenario where Cybersyn
-maintains 86.2\%.
-The Solidarity Index---a metric exclusively producible under cybernetic
-coordination---quantifies the structural difference between demand-driven and
-price-driven allocation.
-Limitations, including synthetic regional data and simplified investment modelling,
-are explicitly discussed.
+Hamburg, 1990--2024; (2)~hourly resolution using SMARD and Energy-Charts data,
+2022--2023, with Beer's Algedonic Channel for crisis response; (3)~multi-sector coupling
+integrating electricity, heat, and electric vehicle mobility; and (4)~regional fractal
+networking across three nodes---Hamburg, Schleswig-Holstein, and Lower Saxony---with
+inter-regional solidarity transfers and a forecast-based predictive controller.
+In Stages~3--4 the market comparator receives \emph{identical hardware} (storage,
+power-to-heat, vehicle-to-grid, emergency import capacity) and acts on price signals
+only.
+Against this pure market, demand-based control reduces unmet electricity demand by
+32\% (Stage~2) and 82\% (Stage~3) and raises the regional heat supply rate by
+4--8~percentage points (Stage~4, real regional profiles), while electricity supply
+reaches 100\% in all Stage~4 scenarios.
+Against stronger markets the advantage narrows: with full imports, unmet demand in
+Stage~3 is still 24--32\% lower, and a market with the same forecast as the planner
+plus full imports trails by only 0.1--3.3~pp of heat supply in Stage~4. Under acute
+stress the original heuristic is not superior: the Stage~2 winter window is a draw, and
+in the Stage~3 cold wave a market importing at least 60\% of its shortfall is 4--6~pp
+better. Replacing the heuristic with an optimising controller and tuning both sides
+out-of-sample closes this gap: the planner then matches an instantly reacting market and
+beats a market with a 6-hour lag.
+The Solidarity Index quantifies the share of mandatory transfers in the regional
+network.
+This revision corrects a data error (mislabelled SMARD series) and several model and
+metric errors of earlier versions; all corrections are documented.
 Code and data are fully open-source.
 
 \medskip\noindent
@@ -120,8 +127,9 @@ identical physical conditions (same generation data, same storage capacity, same
 transmission constraints), does demand-based cybernetic control produce better supply
 outcomes than a price-signal market mechanism?
 
-The answer, across four independent validation stages and multiple stress scenarios,
-is consistently yes.
+The answer, across four validation stages and multiple stress scenarios, is yes for
+annual supply rates and unmet demand in every stage; under acute stress it depends on
+how fast the market's price signal reacts (Section~\ref{sec:delay}).
 
 \subsection{Scope and Contributions}
 
@@ -129,8 +137,8 @@ This paper makes four specific contributions to the literature on energy systems
 modelling and cybernetic planning theory:
 
 \begin{enumerate}
-  \item A staged validation methodology for cybernetic control systems, demonstrating
-        consistent superiority across increasing complexity levels
+  \item A staged validation methodology for cybernetic control systems, comparing them
+        with a hardware-identical market across increasing complexity levels
         (annual $\to$ hourly $\to$ multi-sector $\to$ multi-regional).
   \item The first implementation of Beer's Algedonic Channel as a computable,
         parametrised emergency protocol in an energy simulation, with quantified
@@ -184,11 +192,18 @@ Inter-regional transfers are mandatory when a node is in crisis.
 The objective function is: minimise unmet demand, prioritised by social need hierarchy
 (critical infrastructure $>$ households $>$ SMEs $>$ industry).
 
-In the \textbf{price model (market)}, the distributor responds to a price signal with
-a 6-hour realistic investment lag.
-Storage is a speculative asset, deployed only when price spread exceeds a threshold.
-Inter-regional transfers occur only when profitable.
-There is no mandatory solidarity mechanism.
+In the \textbf{price model (market)}, every decision follows a price signal derived
+from the supply--demand ratio with a 6-hour lag (varied from 0 to 12~hours in
+Section~\ref{sec:delay}).
+Storage is a speculative asset, charged at low and discharged at high prices.
+Imports, power-to-heat, and vehicle-to-grid respond to prices only; the market has no
+quantity-based emergency rules.
+Inter-regional trade (from surplus and from storage reserves) occurs only when the
+price spread between nodes is positive.
+There is no mandatory solidarity mechanism and no forecast.
+Earlier versions gave the planner exclusive access to power-to-heat, vehicle-to-grid,
+and emergency imports, and in Stage~4 ran the market nodes with the planner's own node
+controller; both were corrected in this revision.
 
 This design isolates the control logic as the independent variable.
 It does not model investment decisions, infrastructure ownership, or political
@@ -226,15 +241,29 @@ consumption).
 The Hamburg scaling factor is derived from population share (2.23\%) corrected for
 industrial density (port and refinery sector: $+0.37\%$), yielding $2.60\%$.
 
-Stages~2--4 use SMARD API data (Bundesnetzagentur), providing hourly generation and
-load data for Germany and regional grid areas, 2022--2023~\citep{smard2024}.
-Weather data for MPC foresight (Stages~3--4) is sourced from the Open-Meteo
-Historical Weather API for Hamburg coordinates~\citep{openmeteo2024}.
+Stages~2--3 use hourly national data for 2022--2023, scaled to Hamburg (2.6\%).
+Load and offshore wind come from SMARD (Bundesnetzagentur)~\citep{smard2024}; onshore
+wind and photovoltaics from Fraunhofer ISE Energy-Charts; biomass is set to the
+published annual totals (42.2~TWh in 2022, 42.3~TWh in 2023).
+\textbf{Correction:} earlier versions used wrong SMARD filter IDs. The columns labelled
+biomass, hydro, onshore wind, and solar actually contained lignite, nuclear, hydro, and
+other conventional generation, so onshore wind and photovoltaics---the most volatile
+sources---were missing. This is visible in the old data: the ``hydro'' series sums to
+32.7~TWh in 2022 and drops to zero after the nuclear phase-out on 15~April~2023.
+With corrected data, Hamburg's renewable self-sufficiency is 51.4\% (previously 34.8\%).
+Weather data (temperature, irradiance, wind speed) for heat demand comes from the
+Open-Meteo Historical Weather API for Hamburg~\citep{openmeteo2024}.
 
-Stage~4 regional data for Schleswig-Holstein and Lower Saxony uses SMARD regional
-aggregates where available, supplemented by synthetic regional profiles (Weibull wind
-model, seasonal sinusoidal load profiles) for sub-regional disaggregation.
-This is identified as a key limitation in Section~\ref{sec:limits}.
+Stage~4 builds regional hourly profiles from the same national series, allocated by
+installed capacity and consumption: onshore wind by installed capacity at the end of
+2023 (Lower Saxony 12{,}542~MW, Schleswig-Holstein 8{,}549~MW, Hamburg 126~MW),
+offshore wind by grid landing point, photovoltaics by its share of state consumption,
+and load by state consumption (Lower Saxony 53.9~TWh, Hamburg 10.4~TWh,
+Schleswig-Holstein 15.2~TWh). Remaining generation (biomass, hydro, conventional) is a
+constant band matching state totals, with the Emsland nuclear plant removed after
+15~April~2023. Heat demand follows real Hamburg temperatures; its magnitude remains a
+model assumption. Earlier versions of Stage~4 used fully synthetic profiles for all
+three nodes; results for both data sets are reported.
 
 \subsection{Stage 1--2: PI Controller Architecture}
 
@@ -263,9 +292,15 @@ $K_p = 0.8$,\; $K_i = 0.10$.
 
 \subsection{Stage 3--4: Model Predictive Control}
 
-Stage~3 replaces the PI controller with an MPC implementing a 72-hour lookahead
-horizon using weather-based generation forecasts and historical load profiles.
-Over prediction horizon $N$ (72 quarter-hour steps), the optimisation problem is:
+Stage~3 replaces the PI controller with a predictive controller. The target
+formulation is the receding-horizon problem below.
+\textbf{Correction:} earlier versions described a 72-hour weather-based lookahead solved
+with CVXPY. The original Stage~3 controller is a greedy heuristic with seasonal storage
+targets, no forecast, and no solver; its results are reported as the baseline.
+This revision adds the formulation below as an actual linear programme (Stage~3, solved
+hourly with HiGHS via SciPy over a 24-hour horizon, Section~\ref{sec:lpmpc}) and a
+forecast-based controller in Stage~4 (Section~\ref{sec:forecast}).
+Over prediction horizon $N$, the target optimisation problem is:
 
 \begin{align}
   \min_{\mathbf{u}} \quad &
@@ -283,9 +318,25 @@ Over prediction horizon $N$ (72 quarter-hour steps), the optimisation problem is
 
 The MPC incorporates a \textbf{seasonal storage strategy}: summer target state-of-charge
 (SoC) 90\% (winter reserve); winter minimum SoC 20\%.
-This directly resolves the PI controller's identified weakness from Stage~2:
+This addresses the PI controller's identified weakness from Stage~2:
 insufficient winter storage.
-The MPC is implemented using the CVXPY convex optimisation library~\citep{diamond2016cvxpy}.
+
+\subsection{Forecast-Based Control (Stage 4)}
+\label{sec:forecast}
+
+In Stage~4 each node receives, every hour, a forecast of the storage it will need over
+the next 24~hours: the energy that neither generation nor import can cover. Forecasts
+never use the true future directly; each forecast value is the later actual value times
+$(1+\varepsilon)$, with $\varepsilon \sim \mathcal{N}(0, \sigma_{24}\sqrt{k/24})$ for
+horizon $k$ hours ($\sigma_{24}=0.20$ for generation, $0.05$ for load and heat; doubling
+both changes results by less than 0.1~pp). The node pre-charges electricity storage by
+extra import and heat storage by power-to-heat when the forecast need exceeds the stored
+energy (10\% safety margin), and the Algedonic Channel does not shed load while storage
+covers the forecast need.
+The meta-controller additionally redistributes storage reserves before a crisis: nodes
+whose storage would last less than 24~hours at the current drain receive reserves from
+nodes with more than 48~hours and at least 40\% state of charge.
+The market receives no forecast; it reacts to lagged prices.
 
 \subsection{Storage and Network Parameters}
 
@@ -326,13 +377,24 @@ Load-shedding cascade (Stages~2--3), in order of shedding priority:
 
 Stage~4 extends the Algedonic Channel to the meta-level: if any node remains in
 crisis for $\geq 3$ hours, neighbouring nodes are \emph{obligated} to transfer up to
-80\% of their surplus.
+80\% of their surplus and of their storage reserve above 20\% state of charge.
+A node counts as in crisis when unmet demand \emph{including shed load} exceeds 10\%.
+\textbf{Correction:} earlier versions counted only the deficit remaining after load
+shedding, so the node-level channel concealed every crisis from the meta-level, and
+donors could give only surplus left after full storage; the Solidarity Index was
+therefore always zero. The node-level heat check now also counts the node's own
+power-to-heat capacity, which it previously ignored, causing unnecessary heat
+shedding.
 
 \subsection{Metrics}
 
 All stages report consistent metrics enabling cross-stage comparison: Supply Rate~(\%),
-Total Deficit~(GWh), RMSE~(GWh), Curtailment~(\%), and 7-day Volatility
+Unmet Demand~(GWh), RMSE~(GWh), Curtailment~(\%), and 7-day Volatility
 (std.\ dev.\ of supply rate).
+Supply rates and unmet demand are always measured against the \emph{full} demand, so
+load shed by the Algedonic Channel counts as unmet.
+\textbf{Correction:} earlier versions excluded shed load from the deficit (Stages~2--3)
+or from the denominator (Stage~4 heat), which overstated the planner's results.
 Stage~3 adds CO\textsubscript{2} avoidance (tonnes).
 Stage~4 adds: Inter-node Transfers~(GWh), \textbf{Solidarity Index} (mandatory
 transfers $\div$ total transfers), and System Recovery Time (hours after shock).
@@ -358,7 +420,7 @@ Table~\ref{tab:stage1} shows full results.
     \textbf{Metric} & \textbf{Cybersyn} & \textbf{Market} & \textbf{Delta} \\
     \midrule
     Supply Rate               & 99.4\%     & 98.6\%     & $+0.8$~pp \\
-    Total Deficit (35 years)  & 2{,}563~GWh & 6{,|411~GWh & $-60\%$ \\
+    Total Deficit (35 years)  & 2{,}563~GWh & 6{,}411~GWh & $-60\%$ \\
     RMSE                      & 561~GWh    & 826~GWh    & $-32\%$ \\
     Curtailment               & 0.7\%      & 3.2\%      & $-4.4\times$ \\
     Convergence year          & 1995       & 1996       & 1~year faster \\
@@ -374,116 +436,265 @@ The result is robust across all 13 tested initialisation conditions
 
 \subsection{Stage 2: Hourly Resolution, 2022--2023}
 
-Moving to hourly resolution with real SMARD data (17{,}473~hours) and adding the
-Algedonic Channel.
-Hamburg's structural characteristic is identified: 38.7\% self-sufficiency, requiring
-significant net imports.
+Hourly resolution with corrected national data (17{,}473~hours) and the Algedonic
+Channel. Hamburg's renewable self-sufficiency is 51.4\%, requiring significant net
+imports. The comparator is the original Stage~2 market model.
 
 \begin{table}[H]
   \centering
-  \caption{Stage~2 results: Hourly resolution, SMARD data, 2022--2023.}
+  \caption{Stage~2 results: hourly resolution, corrected data, 2022--2023.}
   \label{tab:stage2}
   \begin{tabular}{lccc}
     \toprule
     \textbf{Metric} & \textbf{Cybersyn} & \textbf{Market} & \textbf{Delta} \\
     \midrule
-    Supply Rate               & 95.48\%      & 93.77\%      & $+1.71$~pp \\
-    Total Deficit (2 years)   & 200.0~GWh    & 1{,}705.3~GWh  & $-88\%$ \\
-    RMSE                      & 0.1763~GWh   & 0.1976~GWh   & $-10.7\%$ \\
-    Volatility (7-day std)    & 10.05\%      & 10.63\%      & $-0.58$~pp \\
-    Network import used       & 13{,}189~GWh & 13{,}492~GWh & $-303$~GWh \\
+    Supply Rate               & 97.49\%      & 96.36\%      & $+1.13$~pp \\
+    Unmet Demand (2 years)    & 675.9~GWh    & 1{,}000.0~GWh  & $-32\%$ \\
+    RMSE                      & 0.1601~GWh   & 0.1737~GWh   & $-7.8\%$ \\
+    Volatility (7-day std)    & 9.83\%       & 10.25\%      & $-0.42$~pp \\
+    Network import used       & 9{,}349~GWh  & 10{,}249~GWh & $-900$~GWh \\
+    Winter window supply rate & 84.91\%      & 85.01\%      & $-0.10$~pp \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-The Algedonic Channel was activated 144~times during the simulated winter crisis
-period (grid import constrained to 0.4~GWh/h).
-During this period, Cybersyn held deficit at 39.8~GWh; the market mechanism accumulated
-933.4~GWh ($23\times$ worse).
-The channel protected critical infrastructure and households from blackouts throughout.
-
-The increase in Cybersyn advantage from Stage~1 ($-60\%$) to Stage~2 ($-88\%$)
-confirms that the cybernetic principle scales positively with temporal granularity:
-real-time demand-based control has greater advantage over delayed price signals at
-hourly than at annual resolution.
+In the winter window from November 2022 to February 2023, with imports constrained
+to 0.4~GWh per hour, both systems leave the same demand unmet: 669.9~GWh for Cybersyn
+and 670.0~GWh for the market.
+\textbf{Correction:} earlier versions reported a $23\times$ advantage in this window and
+an 88\% deficit reduction overall. Both figures excluded load shed by the Algedonic
+Channel from the deficit; counted correctly, the old data give a 28\% reduction and no
+winter advantage.
 
 \subsection{Stage 3: Sector Coupling and MPC}
 
-Three coupled sectors (electricity, heat, mobility) under unified MPC control with
-72-hour foresight.
-17{,|468 simulation hours, 2022--2023.
-Vehicle-to-Grid (V2G) capability from 20\% of Hamburg's $\approx$45{,}000 registered EVs.
+Three coupled sectors (electricity, heat, mobility), 17{,}468 simulation hours,
+2022--2023, with vehicle-to-grid capability from 20\% of Hamburg's $\approx$45{,}000
+registered EVs. The comparator is the pure market with identical hardware
+(Section~\ref{sec:methods}); the original market model of earlier versions is shown
+for reference.
 
 \begin{table}[H]
   \centering
-  \caption{Stage~3 results: Sector coupling and MPC, 2022--2023.}
+  \caption{Stage~3 results: sector coupling, corrected data, 2022--2023.}
   \label{tab:stage3}
   \begin{tabular}{lccc}
     \toprule
-    \textbf{Metric} & \textbf{Cybersyn MPC} & \textbf{Market} & \textbf{Delta} \\
+    \textbf{Metric} & \textbf{Cybersyn} & \textbf{Pure market} & \textbf{Old market} \\
     \midrule
-    Overall Supply Rate       & 97.58\%    & 93.41\%    & $+4.17$~pp \\
-    Electricity Supply Rate   & 95.96\%    & 89.01\%    & $+6.95$~pp \\
-    Heat Supply Rate          & 100.00\%   & 100.00\%   & $\pm 0.00$~pp \\
-    Electricity Deficit (2yr) & 482~GWh    & 2{,|958~GWh & $-84\%$ \\
-    CO\textsubscript{2} Avoidance & 486{,|412~t & Reference & --- \\
+    Electricity Supply Rate      & 98.51\%    & 91.05\%    & 93.82\% \\
+    Unmet electricity (2 years)  & 409.5~GWh  & 2{,}251.9~GWh & --- \\
+    Heat Supply Rate             & 100.00\%   & 100.00\%   & 100.00\% \\
+    Cold wave: electricity       & 88.53\%    & 87.89\%    & 86.10\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-Under the simulated cold-wave stress test (72~hours at $-15$°C: $+40\%$ heating demand,
-$-20\%$ EV range), the market mechanism collapsed to \textbf{63.8\% electricity supply
-rate}.
-The Cybersyn MPC maintained \textbf{86.2\%} through V2G discharge and Algedonic
-Channel activation---a 22.4~percentage-point difference under extreme conditions.
+Over the full period, demand-based control leaves 82\% less electricity demand unmet.
+Under the cold-wave stress test (72~hours at $-15$°C: $+40\%$ heating demand, $-20\%$
+EV range) the difference shrinks to 0.6~pp.
+\textbf{Correction:} earlier versions reported 86.2\% vs.\ 63.8\% in the cold wave. That
+gap came from the missing wind and solar data and from denying the market the hardware
+the planner used.
+Heat supply is 100\% for both systems because combined heat and power covers heat
+demand in this configuration; the heat sector is therefore not informative in Stage~3.
 
 \subsection{Stage 4: Regional Network (Northern Germany)}
 
-Three autonomous cybernetic nodes: Hamburg (HH, 25\% self-sufficiency),
-Schleswig-Holstein (SH, 215\%---structural wind exporter),
-Lower Saxony (NDS, 86\%).
-Coordinated by a meta-controller implementing Beer's System~2/3 hierarchy.
-Simulation: 17{,|520~hours (2~years), with three extreme stress scenarios
-(Table~\ref{tab:stage4}).
+Three nodes, Hamburg (HH, 21\% self-sufficiency), Schleswig-Holstein (SH, 204\%), and
+Lower Saxony (NDS, 136\%), coordinated by a meta-controller implementing Beer's
+System~2/3 hierarchy, over 17{,}468~hours with real regional profiles.
+Because the configured storage (965--2{,}000~GWh per node) is far larger than real
+regional storage, results are shown for the configured size and for 1\% and 0.1\% of
+it; 0.1\% corresponds to about 1~GWh for Hamburg.
 
 \begin{table}[H]
   \centering
-  \caption{Stage~4 stress test results: Regional network HH/SH/NDS.}
+  \caption{Stage~4, dark doldrums scenario (14 days, wind $-80\%$, solar $-90\%$),
+           real regional profiles. Cybersyn with forecast vs.\ pure market with heat
+           price signal; annual supply rates.}
   \label{tab:stage4}
-  \begin{tabular}{p{2.8cm} p{5.5cm} p{2.3cm} p{2.3cm}}
+  \begin{tabular}{lcccc}
     \toprule
-    \textbf{Stress Test} & \textbf{Scenario} & \textbf{Cybersyn} & \textbf{Market} \\
+    \textbf{Storage} & \multicolumn{2}{c}{\textbf{Electricity}} & \multicolumn{2}{c}{\textbf{Heat}} \\
+    & Cybersyn & Market & Cybersyn & Market \\
     \midrule
-    A: Dark Doldrums  & 14 days: wind $-80\%$, solar $-90\%$  & 100\% SR & 100\% SR \\
-    B: Node Failure   & SH offline 48~h                        & 100\% SR & 100\% SR \\
-    C: Storm Surplus  & SH produces 300\% own demand           & 100\% SR & 100\% SR \\
+    100\% (configured) & 100.00\% & 99.46\% & 93.70\% & 89.25\% \\
+    1\%                & 100.00\% & 99.43\% & 88.42\% & 80.39\% \\
+    0.1\%              & 100.00\% & 98.90\% & 81.56\% & 77.53\% \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-All three stress tests resulted in 100\% supply rate for both systems---attributable
-to the structural wind surplus of SH providing sufficient regional buffer.
-The critical finding is structural, not quantitative: the Cybersyn meta-controller
-achieves this through \emph{mandatory} solidarity transfers (Solidarity Index~$>0$),
-while the market achieves it (where it does) through voluntary price-spread transfers.
-Under more extreme scenarios (extended dark doldrums $>21$~days, as expected at the
-Benelux scale in Stage~5), this structural difference becomes quantitatively decisive.
+In the node-failure scenario (SH offline for 48~hours) Cybersyn keeps 100\% electricity
+supply during the outage; the market falls to 96.6--96.7\% at all storage sizes.
+The Solidarity Index lies between 0.18 and 0.45 with about 200--300 crisis activations,
+so mandatory transfers are a substantial part of regional coordination.
+The forecast contributes most of the heat advantage: without it, the corrected
+controller reaches 90.9\%, 82.9\%, and 80.8\% heat supply at the three storage sizes.
+On the previous synthetic profiles, Cybersyn with forecast reaches 99.9\% heat supply
+against 89.0\% for the market.
+\textbf{Correction:} earlier versions reported 100\% for both systems in all stress
+tests. That table compared the planner with itself (the market nodes used the planner's
+node controller), counted shed heat as supplied, and had a Solidarity Index of zero.
+
+\subsection{Sensitivity to the Market's Price Delay}
+\label{sec:delay}
+
+The 6-hour price delay is the market assumption a reviewer is most likely to question,
+because intraday and balancing markets react within minutes. Varying it:
+
+\begin{table}[H]
+  \centering
+  \caption{Pure market with price delays of 0--12~hours.}
+  \label{tab:delay}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \textbf{Cybersyn} & \textbf{0~h} & \textbf{1~h} & \textbf{3~h} & \textbf{6~h} & \textbf{12~h} \\
+    \midrule
+    Stage~3, electricity, year     & 98.51\% & 93.50\% & 93.36\% & 92.49\% & 91.05\% & 90.45\% \\
+    Stage~3, electricity, cold wave & 88.53\% & 89.73\% & 89.41\% & 89.02\% & 87.89\% & 86.48\% \\
+    Stage~4, heat, storage 100\%    & 93.70\% & 90.00\% & 89.88\% & 89.67\% & 89.25\% & 88.90\% \\
+    Stage~4, heat, storage 0.1\%    & 81.56\% & 78.54\% & 78.37\% & 78.03\% & 77.53\% & 77.14\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Over the full period, the planner leads at every delay, including an instantly
+reacting market. In the Stage~3 cold wave, a market reacting within three hours or
+less performs slightly better than the planner; the planner leads only at delays of
+six hours or more.
+
+\subsection{Robustness: Market with Forecast and Import Rule}
+\label{sec:robust}
+
+Two market assumptions favour the planner: the market has no forecast, and at normal
+prices it imports only 30\% of its shortfall (import floor). Both were tested.
+
+\paragraph{Market with the same forecast.} The market receives the same 24-hour
+forecast, with the same error model, but only as a forward price (mean forecast
+demand--supply ratio). It uses it like a day-ahead market: imports are contracted on
+the higher of the current and the forward price, storage buys when the forward price
+exceeds the current one and holds when prices are expected to rise, and
+power-to-heat fills heat storage when the expected heat price exceeds the electricity
+price.
+
+\begin{table}[H]
+  \centering
+  \caption{Stage~4, dark doldrums, real regional profiles: heat supply rate of the
+           forecast-based planner against increasingly strong markets.}
+  \label{tab:robust4}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccc}
+    \toprule
+    & \textbf{Storage 100\%} & \textbf{1\%} & \textbf{0.1\%} \\
+    \midrule
+    Cybersyn with forecast                       & 93.70\% & 88.42\% & 81.56\% \\
+    Market, no forecast (baseline)               & 89.25\% & 80.39\% & 77.53\% \\
+    Market with forecast                         & 91.87\% & 83.23\% & 78.21\% \\
+    Market with forecast, no price delay         & 92.24\% & 83.88\% & 79.20\% \\
+    Market, full imports, no forecast            & 91.57\% & 83.36\% & 80.77\% \\
+    Market with forecast and full imports        & 93.06\% & 85.09\% & 81.45\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The planner stays ahead of every market variant, but against the strongest market
+(forecast and full imports) the heat advantage shrinks to 0.1--3.3~pp, and electricity
+supply is 100\% for both. On the earlier synthetic profiles the gap remains larger
+(99.9\% vs.\ 94.9--95.0\%).
+
+\paragraph{Import rule (Stage 3).} Raising the import floor from 30\% to 60\% and 100\%
+changes the Stage~3 result substantially:
+
+\begin{table}[H]
+  \centering
+  \caption{Stage~3: reduction of unmet electricity demand by the planner, and cold-wave
+           electricity supply, by market import floor and price delay.}
+  \label{tab:robust3}
+  \small\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Import floor} & \multicolumn{2}{c}{\textbf{Unmet demand reduction}}
+      & \multicolumn{2}{c}{\textbf{Cold wave: market}} \\
+    & 6~h delay & 0~h delay & 6~h delay & 0~h delay \\
+    \midrule
+    30\%  & $-82\%$ & $-76\%$ & 87.89\% & 89.73\% \\
+    60\%  & $-63\%$ & $-50\%$ & 92.46\% & 93.46\% \\
+    100\% & $-32\%$ & $-24\%$ & 94.14\% & 94.99\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Over the full period the planner leads in every combination (24--82\% less unmet
+demand). In the cold wave (planner: 88.53\%) a market importing at least 60\% of its
+shortfall is 4--6~pp better. The Stage~3 controller holds a 20\% winter storage reserve
+and sheds load early, and it has no forecast; under acute stress these rules cost more
+than the market's price lag. The large Stage~3 advantage reported in the baseline
+therefore depends heavily on the market's import rule.
+
+\subsection{Stage 3 with an Optimising Controller, Tuned Out-of-Sample}
+\label{sec:lpmpc}
+
+The Stage~3 heuristic was replaced by a receding-horizon linear programme: every hour it
+minimises unmet demand (weight 1000), import cost, and a soft end-of-horizon storage
+target over the next 24~hours, using actual values for the current hour and forecasts
+with the Stage~4 error model for the rest. The hard 20\% winter reserve and rule-based
+load shedding are gone; shedding occurs only where the optimum leaves demand unmet.
+
+To rule out tuning in the planner's favour, both sides were tuned with the same
+procedure: parameters chosen on 2022 alone (planner: end-target weight and winter
+target, 9 combinations; market: import floor, charge and discharge price thresholds,
+with and without the forecast-based forward price, 54 combinations), then evaluated on
+2023, which contains the cold wave. Storage was scaled for both sides together.
+
+\begin{table}[H]
+  \centering
+  \caption{Stage~3, test year 2023 (tuned on 2022): unmet electricity and heat, and
+           cold-wave electricity supply. Best market in every case: full imports and
+           forward-price forecast.}
+  \label{tab:lpmpc}
+  \small\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    & \multicolumn{2}{c}{\textbf{Planner (LP-MPC)}} & \multicolumn{2}{c}{\textbf{Market, 6~h}}
+      & \multicolumn{2}{c}{\textbf{Market, 0~h}} \\
+    \textbf{Storage} & Unmet & Cold wave & Unmet & Cold wave & Unmet & Cold wave \\
+    \midrule
+    100\% & 0~GWh   & 100.00\% & 446~GWh & 95.00\% & 466~GWh & 95.00\% \\
+    1\%   & 371~GWh & 98.67\%  & 404~GWh & 95.49\% & 364~GWh & 98.69\% \\
+    0.1\% & 441~GWh & 96.12\%  & 475~GWh & 95.03\% & 451~GWh & 96.17\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+With the configured storage (about 800 hours of Hamburg's load) the optimiser never
+fails, which says more about the storage size than about the controller. At realistic
+sizes the tuned planner leaves 7--8\% less demand unmet than the tuned market with the
+standard 6-hour price lag; against an instantly reacting market it is 2\% worse at 1\%
+storage and 2\% better at 0.1\%, and in the cold wave the two are equal. Compared with
+the original heuristic (88.5\% in the cold wave), the optimising controller removes the
+cold-wave weakness. At realistic storage sizes both sides are limited mainly by the
+import capacity, which leaves little room for any control strategy to differ.
 
 \subsection{Summary: Scaling Path, Stages 1--4}
 
 \begin{table}[H]
   \centering
-  \caption{Scaling path summary: Cybersyn vs.\ market across all four stages.}
+  \caption{Scaling path summary (corrected, baseline market assumptions: 6~h price
+           delay, 30\% import floor, no market forecast). Stage~4: heat, configured
+           storage. For stronger markets see Section~\ref{sec:robust}.}
   \label{tab:summary}
-  \begin{tabular}{cp{4.5cm}cccc}
+  \begin{tabular}{cp{4.5cm}ccc}
     \toprule
     \textbf{Stage} & \textbf{Description} & \textbf{Cybersyn SR} & \textbf{Market SR}
-      & \textbf{Deficit Reduction} \\
+      & \textbf{Unmet demand} \\
     \midrule
     1 & Annual, Eurostat, 1990--2024          & 99.4\%  & 98.6\%  & $-60\%$  \\
-    2 & Hourly, SMARD, 2022--2023             & 95.5\%  & 93.8\%  & $-88\%$  \\
-    3 & Sector coupling $+$ MPC               & 97.6\%  & 93.4\%  & $-84\%$  \\
-    4 & Regional network, 3~nodes             & 100.0\% & 100.0\% & $-100\%$ \\
+    2 & Hourly, corrected data, 2022--2023    & 97.5\%  & 96.4\%  & $-32\%$  \\
+    3 & Sector coupling, pure market          & 98.5\%  & 91.1\%  & $-82\%$  \\
+    4 & Regional network, forecast, heat      & 93.7\%  & 89.3\%  & ---      \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -494,32 +705,37 @@ Benelux scale in Stage~5), this structural difference becomes quantitatively dec
 
 \subsection{What This Model Proves}
 
-Across four independent validation stages, one finding is consistent: a demand-based
-cybernetic controller, operating without any price signal, produces equal or superior
-supply outcomes compared to a price-signal market model under identical physical
-conditions.
-This holds across annual and hourly resolution, single-sector and multi-sector
-configurations, single-node and multi-regional topologies, and normal operating
-conditions and extreme stress scenarios.
+Across four validation stages one finding is consistent: over the full simulated
+period, a demand-based cybernetic controller operating without price signals leaves
+less demand unmet than a market acting on price signals with identical hardware.
+This holds at annual and hourly resolution, for one and three sectors, for one and
+three nodes, and for every tested price delay including zero.
 
-The result is particularly strong at the margin that matters most politically:
-\emph{crisis resilience}.
-The market mechanism's 6-hour price response lag becomes catastrophic under acute
-supply shocks---exactly the scenarios (cold waves, node failures, dark doldrums) that
-define energy security.
-The Algedonic Channel's mandatory priority dispatch outperforms price-driven rationing
-precisely because it does not wait for price signals to clear.
+The size of this advantage depends on the market model. Against a market with the
+same forecast and full imports, it shrinks to 24--32\% less unmet demand in Stage~3 and
+0.1--3.3~pp of heat supply in Stage~4. The finding is weaker for acute stress than
+earlier versions claimed: the Stage~2 winter window is a draw, and in the Stage~3 cold
+wave a market with generous imports performs better than the planner, whose fixed
+winter reserve and early load shedding cost supply. In Stage~4 the planner holds 100\%
+electricity during the node failure, where the baseline market falls to 96.6--96.7\%.
+The decisive mechanism is anticipation: the forecast-based controller gains up to
+5.5~pp of heat supply over the same controller without forecast, and doubling the
+forecast error leaves the result unchanged. A market given the same forecast closes
+most, but not all, of this gap; what remains is the difference between using a forecast
+directly as a plan and using it only through prices.
 
 The Solidarity Index, introduced in Stage~4, captures a structural property that
-cannot be modelled within market logic: the obligation to transfer surplus to a
-neighbour in crisis, independent of price.
+cannot be modelled within market logic: the obligation to transfer surplus and
+reserves to a neighbour in crisis, independent of price. After correcting the crisis
+detection it lies between 0.18 and 0.45.
 This is not an efficiency claim---it is an architectural claim about what a system
 can and cannot do.
 
 \subsection{Limitations}
 \label{sec:limits}
 
-This paper explicitly identifies four limitations that bound the scope of its claims.
+This paper explicitly identifies the following limitations that bound the scope of its
+claims.
 
 \paragraph{Investment decisions.}
 The model assumes existing generation and storage capacity.
@@ -527,13 +743,27 @@ The market's claimed advantage in driving investment decisions---through price s
 incentivising capacity expansion---is not modelled.
 This is the strongest available counterargument and is acknowledged directly.
 
-\paragraph{Synthetic regional data.}
-Stage~4 uses synthetic profiles for SH and NDS regional sub-areas.
-Disaggregated SMARD regional data would strengthen the Stage~4 results.
+\paragraph{Regional data.}
+Stage~4 allocates national hourly profiles to the states by installed capacity and
+consumption; measured state-level hourly data would strengthen the results. Heat
+demand magnitudes are model assumptions. Biomass is modelled as a constant band.
+
+\paragraph{Storage and import sizing.}
+The configured storage (965--2{,}000~GWh per node) is far larger than real regional
+storage, and Stage~4 import capacities are scaled from the synthetic model. With these
+import capacities both systems reach nearly 100\% electricity supply, so Stage~4
+electricity results are less informative than heat results.
+
+\paragraph{Forecast and stress-test design.}
+The forecast error model is simple (independent Gaussian errors growing with the
+square root of the horizon). Stage~3 contains no forecast for either side. The
+forecast-based market (Section~\ref{sec:robust}) is a stylised day-ahead logic, not a
+cleared market.
 
 \paragraph{Simplified market model.}
-The market comparator uses approximated price elasticity and merit-order logic.
-A full market simulation (e.g., EPEX-SPOT-calibrated) would produce more precise
+The market comparator uses an approximated price signal (supply--demand ratio with
+a lag) instead of a merit-order market. A full market simulation (e.g.,
+EPEX-SPOT-calibrated, with intraday and balancing markets) would produce more precise
 market baselines.
 
 \paragraph{Political economy.}
@@ -562,8 +792,10 @@ rate and resilience metrics.
 %% ---------------------------------------------------------------
 
 Cybersyn~2.0 demonstrates, through four staged simulations using real data, that
-demand-based cybernetic control of energy distribution is feasible, scalable, and
-superior to reactive price-signal mechanisms in supply rate and crisis resilience.
+demand-based cybernetic control of energy distribution is feasible and leaves less
+demand unmet than a market acting on price signals with identical hardware. Its
+advantage under acute stress depends on anticipation and on how fast the market
+reacts.
 The system is not a utopian proposal---it is a reproducible, open-source simulation
 with explicit limitations and a clear extension path.
 
@@ -577,13 +809,18 @@ The principal empirical findings are:
 \begin{enumerate}
   \item A 60\% supply-deficit reduction is achievable with a simple PI controller
         calibrated on publicly available Eurostat annual data ($K_p=0.8$, $K_i=0.10$).
-  \item Transitioning to hourly SMARD data improves deficit reduction to 88\% and
-        raises crisis resilience by a factor of~$23\times$.
-  \item Sector coupling with MPC prevents full market collapse under cold-wave stress,
-        maintaining 86.2\% supply coverage against the market's 63.8\%.
-  \item Multi-regional three-node coordination (HH/SH/NDS) eliminates residual supply
-        deficits entirely, achieving 100\% supply coverage, structured through
-        mandatory solidarity transfers quantified by the Solidarity Index.
+  \item At hourly resolution with corrected data, unmet demand falls by 32\%; in the
+        winter crisis window both systems are at parity.
+  \item With sector coupling and identical hardware, unmet electricity demand falls
+        by 24--82\%, depending on the market's import rule and price delay. With an
+        optimising controller, both sides tuned on 2022 and tested on 2023, the planner
+        matches an instantly reacting market and leaves 7--8\% less demand unmet than a
+        market with a 6-hour lag, including the cold wave.
+  \item In the three-node network with real regional profiles, the forecast-based
+        planner keeps 100\% electricity supply in all scenarios and raises heat supply
+        by 4--8~pp over the baseline market and by 0.1--3.3~pp over a market with the
+        same forecast and full imports; mandatory transfers make up 18--45\% of
+        inter-node flows (Solidarity Index).
 \end{enumerate}
 
 The code for all four stages is open-source at
@@ -592,7 +829,8 @@ All simulation results, raw data, and parameter files are available in the repos
 
 The original Cybersyn was destroyed before it could be fully tested.
 Fifty years later, we have the computational tools to run the experiment.
-The results suggest it was worth running.
+The results suggest it was worth running, and that it has to be run with a fair
+comparator and correct data.
 
 %% ---------------------------------------------------------------
 %%  References

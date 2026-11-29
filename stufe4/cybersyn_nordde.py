@@ -99,7 +99,9 @@ def run_simulation(regions: dict, mode='cybersyn', label='') -> dict:
             hd       = float(df['heat_demand'].iloc[t])
             t_elec   = pending_transfers[node]['transfer_in_elec']
             t_heat   = pending_transfers[node]['transfer_in_heat']
-            result   = nodes[node].step(ts, ep, ed, hs, hd, crisis, t_elec, t_heat)
+            result   = nodes[node].step(ts, ep, ed, hs, hd, crisis, t_elec, t_heat,
+                                         pending_transfers[node].get('storage_draw_elec', 0.0),
+                                         pending_transfers[node].get('storage_draw_heat', 0.0))
             result['elec_surplus'] = nodes[node].last_elec_surplus
             result['elec_deficit'] = nodes[node].last_elec_deficit
             result['heat_surplus'] = nodes[node].last_heat_surplus
