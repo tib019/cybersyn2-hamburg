@@ -1,0 +1,14 @@
+    Regionaldaten aus Cache geladen.
+falle market 1 {'inv': 75684, 'op': 10101, 'short': 0, 'voll': 0, 'total': 85785} Endbestand {'wind': 0.8, 'pv': 8.3, 'bat': 2.3, 'ldes': 7.2, 'firm': 2.0, 'X': 23.8}
+falle market 2 {'inv': 78316, 'op': 10380, 'short': 0, 'voll': 0, 'total': 88696} Endbestand {'wind': 1.0, 'pv': 7.6, 'bat': 2.1, 'ldes': 7.6, 'firm': 2.0, 'X': 25.2}
+falle market 3 {'inv': 73191, 'op': 9837, 'short': 3, 'voll': 10, 'total': 83038} Endbestand {'wind': 1.3, 'pv': 9.0, 'bat': 2.1, 'ldes': 7.3, 'firm': 2.0, 'X': 22.2}
+falle mean 1 {'inv': 43618, 'op': 18966, 'short': 11365, 'voll': 34096, 'total': 96680} Endbestand {'wind': 0.0, 'pv': 0.0, 'bat': 0.2, 'ldes': 5.9, 'firm': 0.8, 'X': 10.1}
+falle pilot 1 {'inv': 43455, 'op': 20054, 'short': 8895, 'voll': 26686, 'total': 90196} Endbestand {'wind': 0.0, 'pv': 0.0, 'bat': 0.6, 'ldes': 5.0, 'firm': 1.4, 'X': 10.2}
+falle pilot 2 {'inv': 43475, 'op': 20597, 'short': 9434, 'voll': 28301, 'total': 92373} Endbestand {'wind': 0.0, 'pv': 0.0, 'bat': 0.8, 'ldes': 5.3, 'firm': 1.4, 'X': 10.1}
+falle pilot 3 {'inv': 43752, 'op': 20758, 'short': 8410, 'voll': 25229, 'total': 89739} Endbestand {'wind': 0.0, 'pv': 0.0, 'bat': 0.8, 'ldes': 4.9, 'firm': 1.6, 'X': 10.2}
+falle oracle 1 {'inv': 45768, 'op': 19796, 'short': 10270, 'voll': 30809, 'total': 96372} Endbestand {'wind': 0.0, 'pv': 4.7, 'bat': 1.3, 'ldes': 5.0, 'firm': 2.0, 'X': 9.4}
+schatz market 1 {'inv': 67876, 'op': 9670, 'short': 0, 'voll': 0, 'total': 77546} Endbestand {'wind': 1.1, 'pv': 9.7, 'bat': 2.3, 'ldes': 26.3, 'firm': 2.0, 'X': 23.5}
+schatz market 2 {'inv': 66640, 'op': 9563, 'short': 1, 'voll': 2, 'total': 76205} Endbestand {'wind': 1.7, 'pv': 9.8, 'bat': 2.1, 'ldes': 25.6, 'firm': 2.0, 'X': 22.9}
+schatz market 3 {'inv': 69402, 'op': 9688, 'short': 0, 'voll': 0, 'total': 79090} Endbestand {'wind': 1.4, 'pv': 9.4, 'bat': 2.1, 'ldes': 27.4, 'firm': 2.0, 'X': 23.9}
+schatz mean 1 {'inv': 38198, 'op': 21183, 'short': 12559, 'voll': 37676, 'total': 97056} Endbestand {'wind': 0.0, 'pv': 4.8, 'bat': 1.3, 'ldes': 15.3, 'firm': 2.0, 'X': 8.1}
+schatz pilot 1 {'inv': 37517, 'op': 22139, 'short': 13296, 'voll': 39887, 'total': 99542} Endbestand {'wind': 0.0, 'pv': 4.3, 'bat': 0.8, 'ldes': 15.4, 'firm': 1.9, 'X': 8.2}

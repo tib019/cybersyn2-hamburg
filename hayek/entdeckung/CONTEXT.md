@@ -44,3 +44,24 @@ Erwartungen Verschiedenes ausprobieren. Ein Planer setzt alles auf seine eine Er
 Stark vereinfacht: ein Knoten, myopische Ein-Jahres-Planung, Erlöse als Preisnehmer, keine
 Finanzierungskosten und kein Risiko. Die Investoren erwarten adaptiv (Vorjahr); rationale
 Erwartungen wären besser für den Markt.
+
+## Abweichung nach Lauf 1 (offengelegt)
+Lauf 1 (`lauf1_verworfen.log`) hatte einen Modellfehler auf der Planseite. Das Planungs-LP
+rechnete mit optimalem Speichereinsatz und 3-h-Mitteln, der Betrieb lief aber für beide
+Seiten nach der einfachen Einsatzregel. Folge: Selbst der Planer mit wahren Kosten (Oracle)
+plante zu wenig und hatte über 20 Jahre 10.270 GWh Fehlmenge. Er war damit schlechter als
+der Markt, der seine Erlöse aus dem echten Betrieb ablas. Ersatz: Der Planer simuliert das
+kommende Jahr mit derselben Einsatzregel und baut schrittweise (1 GW) dort, wo der Systemwert
+(Schattenpreise inkl. VOLL) die erwarteten Kosten am stärksten übersteigt. Erwartungen D1–D4
+und Szenarien bleiben unverändert. Außerdem zeigte Lauf 1: Im Szenario „Falle“ lohnt sich X
+trotz wahrer Kosten von 400 noch, weil der Mangel so groß ist (Systemwert je GW ≈ 1.900).
+Die „Falle“ ist damit keine Falle. Auch das bleibt unverändert und wird so berichtet.
+
+## Abweichung nach Lauf 2 (offengelegt)
+Lauf 2 (Planer bewertet Zubau mit Preisen als Preisnehmer) überbaute stark, Kosten 119–147 Tsd.
+gegen 83–89 Tsd. beim Markt. Ursache: Die vereinfachten Preise (z. B. 0,08 bei Speichereinsatz,
+0,05 bei knapper Deckung) sind keine echten Grenzkosten. Ein Planer braucht keine Preise:
+Er bewertet jetzt jeden Zubau direkt über die Änderung der simulierten Systemkosten (Betrieb +
+VOLL·Fehlmenge), also über seinen echten Systemwert. Der Markt bewertet weiter mit Preisen,
+das ist seine Logik. Korrigiert ist außerdem der Preis, wenn X die Grenzanlage ist (vorher
+0,08, jetzt X' Grenzkosten 0,02). Das betrifft beide Seiten, deshalb werden beide neu gerechnet.
