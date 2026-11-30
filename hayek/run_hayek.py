@@ -140,6 +140,12 @@ def run(regions, side, strategic, variant, sf):
         fc = None
         nodes = {n: (WithholdingNode if n in strategic else H.FairMarketNode)(
                      cfgs[n], heat_price=True, pure=True) for n in NODES}
+        if variant == 'strong':
+            # stärkster Markt der Robustheitsprüfung: keine Verzögerung, Terminpreise, voller Import
+            from forecast import make_price_forecasts
+            fwd = make_price_forecasts(regions)
+            for nd in nodes.values():
+                nd.delay = 0; nd.imp_floor = 1.0
         meta = H.FairMarketMeta()
     pend = {n: {'transfer_in_elec': 0.0, 'transfer_in_heat': 0.0} for n in NODES}
     unmet_e = {n: np.zeros(T) for n in NODES}; unmet_h = {n: np.zeros(T) for n in NODES}
@@ -153,6 +159,8 @@ def run(regions, side, strategic, variant, sf):
                     pend[n].get('storage_draw_elec', 0.0), pend[n].get('storage_draw_heat', 0.0))
             if side == 'plan':
                 r = nodes[n].step(ts, *args, fc[n]['elec_short'][t], fc[n]['heat_short'][t])
+            elif variant == 'strong':
+                r = nodes[n].step(t, ts, *args, fwd[n]['fwd_elec'][t], fwd[n]['fwd_heat'][t])
             else:
                 r = nodes[n].step(t, ts, *args)
             r['elec_surplus'] = nodes[n].last_elec_surplus

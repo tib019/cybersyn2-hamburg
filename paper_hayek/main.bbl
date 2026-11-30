@@ -1,4 +1,4 @@
-\begin{thebibliography}{14}
+\begin{thebibliography}{19}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -33,6 +33,30 @@ Tobias Bu{\ss}.
 W.~Paul Cockshott and Allin Cottrell.
 \newblock \emph{Towards a New Socialism}.
 \newblock Spokesman, Nottingham, 1993.
+
+\bibitem[Dapprich(2020)]{dapprich2020}
+Jan~Philipp Dapprich.
+\newblock \emph{Rationality and Distribution in the Socialist Economy}.
+\newblock PhD thesis, University of Glasgow, 2020.
+
+\bibitem[Dapprich(2023)]{dapprich2023rope}
+Jan~Philipp Dapprich.
+\newblock Optimal planning with consumer feedback: A simulation of a socialist
+  economy.
+\newblock \emph{Review of Political Economy}, 35\penalty0 (4):\penalty0
+  1136--1156, 2023.
+
+\bibitem[Dapprich and Cockshott(2023)]{dapprich2023jebo}
+Jan~Philipp Dapprich and W.~Paul Cockshott.
+\newblock Input-output planning and information.
+\newblock \emph{Journal of Economic Behavior \& Organization}, 205:\penalty0
+  412--422, 2023.
+
+\bibitem[Dapprich and Greenwood(2024)]{dapprich2024}
+Jan~Philipp Dapprich and Dan Greenwood.
+\newblock Cybersocialism and the socialist calculation debate.
+\newblock \emph{Erasmus Journal for Philosophy and Economics}, 17\penalty0 (1),
+  2024.
 
 \bibitem[{Fraunhofer ISE}()]{energycharts}
 {Fraunhofer ISE}.
@@ -86,5 +110,12 @@ Ludwig von Mises.
 \newblock Die wirtschaftsrechnung im sozialistischen gemeinwesen.
 \newblock \emph{Archiv f{\"u}r Sozialwissenschaft und Sozialpolitik},
   47:\penalty0 86--121, 1920.
+
+\bibitem[Weitzman(1977)]{weitzman1977}
+Martin~L. Weitzman.
+\newblock Is the price system or rationing more effective in getting a
+  commodity to those who need it most?
+\newblock \emph{Bell Journal of Economics}, 8\penalty0 (2):\penalty0 517--524,
+  1977.
 
 \end{thebibliography}

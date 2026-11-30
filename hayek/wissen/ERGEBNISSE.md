@@ -221,3 +221,19 @@ Geldmaß. Die Mehrheit der Verbraucher (59–90 %) fährt unter dem Plan besser.
 Wärmeschwäche aus W9 kam also aus der strengen Gegenprobe, die strenger war als der Markt.
 Bei α = 0,3 liegt der Anteil bei 59 %, weil Haushalte, die nicht reagieren, im Markt als
 Festtarif zuerst versorgt werden und deshalb dort selbst keinen Verlust haben.
+
+## Gegenprobe stärkster Markt (W12)
+`strong_physik.json`, `results_gesamt3_strong.json`. Stärkster Markt: keine Preisverzögerung,
+Terminpreis-Prognose, voller Import. Physik 2022–23: Strom 1.493 / 1.124 GWh, Wärme 5.698 /
+4.725 GWh (Basismarkt 3.575 / 2.422 und 6.438 / 5.646; Plan 213 / 45 und 3.006 / 2.279).
+
+| Speicher, α | g = 1: Plan / Markt | g = 2: Plan / Markt | besser unter Plan | Geldmaß Plan / Markt M≠ |
+|---|---|---|---|---|
+| 0,1 %, 1 | **3.299** / 4.386 | **6.344** / 8.433 | 71 % | **3.324** / 3.747 |
+| 0,1 %, 0,3 | **4.804** / 8.799 | **9.244** / 16.939 | 58 % | **4.808** / 8.563 |
+| 1 %, 1 | **2.510** / 3.497 | **4.925** / 6.799 | 73 % | **2.528** / 2.993 |
+| 1 %, 0,3 | **3.625** / 6.938 | **7.137** / 13.522 | 57 % | **3.631** / 6.746 |
+
+**W12 bestätigt.** Auch gegen den stärksten Markt verliert der Plan in allen vier Fällen weniger
+Nutzen (−25 bis −48 % bei g = 1), auch im Geldmaß, und die Mehrheit fährt unter ihm besser. Der
+Abstand ist kleiner als gegen den Basismarkt (−44 bis −63 %).

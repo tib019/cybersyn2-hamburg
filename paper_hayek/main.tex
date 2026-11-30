@@ -49,7 +49,8 @@ of the private information an idealised instant-clearing market uses, 79 versus 
 realistic household responsiveness; (iv) in an integrated test the plan nevertheless loses
 4.7--9.6 times less electricity utility, because coordination failures produce 17--54 times
 more shortage on the market side; with electricity and heat together and a power-to-heat rule
-identical to the market's, the plan loses 44--63\,\% less utility, and a majority of consumers
+identical to the market's, the plan loses 44--63\,\% less utility (25--48\,\% against the strongest
+market, without price delay), and a majority of consumers
 is individually better off under it, a measure that needs no interpersonal comparison; (v) a discovery mechanism of the Hayekian kind appears in a 20-year investment
 model, but its value is small (about 4\,\%) relative to the cost difference between plan and
 market, which itself is partly a modelling artefact. The results do not refute Hayek's
@@ -66,7 +67,14 @@ changes constantly; prices aggregate it, a planner cannot collect it. Later he a
 competition is a discovery procedure \citep{hayek1968}: which goods and techniques are worth
 having is not known beforehand by anyone. Lavoie \citep{lavoie1985} reconstructed the debate
 along these lines. Proponents of cybernetic planning \citep{beer1972,medina2011,cockshott1993}
-argued that computation and feedback have changed the terms.
+argued that computation and feedback have changed the terms. Dapprich
+\citep{dapprich2023rope,dapprich2020} simulated an optimally planned economy in which consumer goods
+are distributed through equal tokens redeemed at market-clearing rates, and Dapprich and Cockshott
+\citep{dapprich2023jebo} argue that the information required for input-output planning can be
+obtained centrally; Dapprich and Greenwood \citep{dapprich2024} review the current state of the
+debate. Weitzman \citep{weitzman1977} showed formally that the price system allocates a scarce good
+better when wants are dispersed and incomes equal, and rationing better when needs are uniform or
+incomes unequal.
 
 This paper does not settle the debate in general. It asks a narrower question that can be
 answered: in one concrete, data-driven system, how large is each of Hayek's objections when
@@ -96,6 +104,13 @@ the tests below measure directly.
 limits, emergency import and production flexibility. Differences in outcome therefore come from
 the decision logic.
 
+\paragraph{Reaction time.} The planner re-plans every hour on current reports. In the model it is a
+control element without administrative delay; this is an assumption, not a result, and real planning
+bodies could be slower. The base market forms prices with a delay (below), which represents the time
+prices need to reflect a changed situation. Because this asymmetry favours the plan, every main
+result is also tested against the strongest market of the robustness analysis, which has no delay
+(Section~\ref{sec:strong}), and the knowledge test contains delayed plan variants (P1w, P0L).
+
 \paragraph{Pre-registration and deviations.} Expectations (E1--E3, W1--W10, D1--D4) were
 committed before each run. Changes made after seeing results are labelled \emph{post hoc}
 throughout and listed in Section~\ref{sec:deviations}.
@@ -111,8 +126,14 @@ in winter. A synthetic two-week dark doldrum is inserted. The tests below use a 
 values), because with the original values every control rule succeeds trivially.
 
 \paragraph{Market.} Each node acts on its own price (scarcity-driven, with configurable delay),
-buys imports, runs P2H when electricity is cheap or a heat price is high, and arbitrages storage
+buys imports, runs P2H when electricity is cheap or a heat price is high, and can arbitrage storage
 on forward prices. Transfers between nodes happen only where a price difference pays for them.
+Two parameter sets are used. The \emph{base market} (Sections 5--7 and Tables~\ref{tab:incentive},
+\ref{tab:integrated} and \ref{tab:w11}) has a 6-hour price delay, no price forecast and an import
+floor of 30\,\% (imports below this share of the limit are bought regardless of price, above it only
+when the price pays). The \emph{strongest market} has no delay, a 24-hour forward-price forecast with
+the same error model as the planner, and an import floor of 100\,\%; it is used in Section~4 and in
+Section~\ref{sec:strong}.
 
 \paragraph{Plan.} In the first stages a rule-based meta-controller in Beer's Viable System Model
 structure redistributes surpluses, with an algedonic channel for crises. From Section~5 on the plan
@@ -132,7 +153,21 @@ points of heat supply (stage 4); in a cold-wave stress test an import-rich marke
 better. With a genuine LP model-predictive controller tuned on 2022 and tested on 2023, the plan
 ties an instantly reacting market in the cold wave and leaves 7--8\,\% less unmet demand than a
 market with six hours of price delay. The planning advantage comes from foresight and
-coordination and its size depends strongly on storage and import capacity.
+coordination and its size depends strongly on storage and import capacity (Table~\ref{tab:stages}).
+
+\begin{table}[H]\centering\small
+\caption{Corrected comparison by stage. Unmet demand (GWh) or supply rate; ``strongest market''
+= same forecast as the plan and full imports. Stages 1--2 were not re-run against it.}\label{tab:stages}
+\begin{tabular}{llll}\toprule
+Stage & Plan & Base market & Plan advantage vs.\ strongest market\\\midrule
+1 annual, Eurostat & 2{,}563 & 6{,}411 ($-60\,\%$) & --\\
+2 hourly, one node & 676 & 1{,}000 ($-32\,\%$) & --\\
+3 hourly + heat & 410 & 2{,}252 ($-82\,\%$) & $-24$ to $-32\,\%$\\
+4 three nodes (heat supply) & 93.7\,\% & 89.3\,\% & $+0.1$ to $+3.3$ points\\
+3, cold wave (supply) & 88.5\,\% & 87.9\,\% & import-rich market 4--6 points better;\\
+ & & & LP-MPC: tie with instant market\\\bottomrule
+\end{tabular}
+\end{table}
 
 \section{The incentive problem}
 \paragraph{Design.} Strategic regions over-report demand by 35\,\% and under-report storage by
@@ -182,7 +217,7 @@ on both sides.
 
 \paragraph{Mechanisms.} \textbf{P0} fixed priority classes. \textbf{P0L} priorities learned from
 measured damages (24\,h delay) and a household survey. \textbf{P1} equal non-transferable point
-budgets with planner-set point values (Lange); variants with class weights (P1w) and with ten
+budgets with planner-set point values (Lange; close to Dapprich's token model \citep{dapprich2023rope}); variants with class weights (P1w) and with ten
 adjustment rounds per hour (P1wi, Lange without delay). \textbf{P2} signal-driven demand planning:
 consumers report one of four urgency levels within quotas, the planner re-plans each hour at once.
 \textbf{P3} linking mechanism \citep{jackson2007,ball2022}: each consumer reports the decile of his
@@ -211,11 +246,18 @@ M$\neq$ instant market, unequal incomes & 96.8 & 82.3 & 96.9 & 81.1\\\bottomrule
 \end{tabular}
 \end{table}
 
+\paragraph{Evaluation periods.} Tables~\ref{tab:incentive} and \ref{tab:discovery} use the full
+period, because nothing there is calibrated on data. Wherever a mechanism is calibrated on 2022
+(P3b, and therefore Tables~\ref{tab:integrated}, \ref{tab:w11} and \ref{tab:strong}), only 2023 is
+evaluated, so that the evaluation is out of sample.
+
 \paragraph{Findings.} W1 (M= $\ge$ 98\,\%) holds, almost by construction: bids equal utilities.
 W2 holds (P0 at 59\,\%). W3 fails: the pre-registered point system is worse than uniform shedding,
 because budgets proportional to need erase class priorities and multi-day doldrums exhaust daily
 budgets. W4 fails: unequal incomes cost the instant market only 3 points of efficiency, but the
-poorest fifth of households receives 51\,\% instead of 74\,\% of its demand in scarce hours.
+poorest fifth of households receives 51\,\% instead of 74\,\% of its demand in scarce hours. This is
+the distributional side of Weitzman's result \citep{weitzman1977}: here wants are widely dispersed,
+which favours prices in efficiency, while income inequality shifts who is served.
 At equal speed (Mlag vs.\ P0L) market and plan are level; most of the market's lead comes from
 speed, which is Hayek's objection to Lange. P2 closes part of the gap (W5 partly confirmed).
 For P3, a diagnostic run without budgets reaches 98.8\,\%: decile reports plus class statistics
@@ -292,6 +334,28 @@ individually better off. The heat weakness under W9 came from the stricter-than-
 The share at $\alpha=0.3$ is lower because non-responding households are served first as
 fixed-tariff customers in the market and therefore lose nothing there.
 
+\paragraph{Against the strongest market (W12).}\label{sec:strong} Because all tests so far used the
+base market, the integrated test was repeated against the strongest market (no delay, forward
+prices, full imports), with the expectation committed before the run. Its physics leaves 1{,}493 and
+1{,}124\,GWh of electricity and 5{,}698 and 4{,}725\,GWh of heat unmet (base market 3{,}575 / 2{,}422 and
+6{,}438 / 5{,}646; plan 213 / 45 and 3{,}006 / 2{,}279).
+
+\begin{table}[H]\centering\small
+\caption{Integrated test against the strongest market, electricity + heat, 2023, five seeds.
+Columns as in Table~\ref{tab:w11}.}\label{tab:strong}
+\begin{tabular}{lrrrr}\toprule
+Storage, $\alpha$ & $g=1$ & $g=2$ & better off & WTP loss\\\midrule
+0.1\,\%, 1 & \textbf{3{,}299} / 4{,}386 & \textbf{6{,}344} / 8{,}433 & 71\,\% & \textbf{3{,}324} / 3{,}747\\
+0.1\,\%, 0.3 & \textbf{4{,}804} / 8{,}799 & \textbf{9{,}244} / 16{,}939 & 58\,\% & \textbf{4{,}808} / 8{,}563\\
+1\,\%, 1 & \textbf{2{,}510} / 3{,}497 & \textbf{4{,}925} / 6{,}799 & 73\,\% & \textbf{2{,}528} / 2{,}993\\
+1\,\%, 0.3 & \textbf{3{,}625} / 6{,}938 & \textbf{7{,}137} / 13{,}522 & 57\,\% & \textbf{3{,}631} / 6{,}746\\\bottomrule
+\end{tabular}
+\end{table}
+
+W12 is confirmed: the plan still loses 25--48\,\% less utility, also in willingness to pay, and a
+majority of consumers is better off under it. The gap is smaller than against the base market
+(44--63\,\%).
+
 \section{Discovery and investment}
 \paragraph{Design.} Twenty years, system load $+3\,\%$ per year, conventional generation $-5\,\%$
 per year. Technologies: wind, PV, battery (4\,h), long-duration storage (100\,h), dispatchable gas
@@ -339,6 +403,8 @@ one-year horizon); in the trap scenario it is even more expensive than PlanMean.
 \item P3b: budget calibrated to scarce hours after a diagnostic run; confirmed out of sample (W8).
 \item Integrated test: at 1\,\% storage the plan has no scarce electricity hour in 2022, so P3b is
 calibrated on the base physics; recorded before results were seen.
+\item Strongest-market check (W12): added after an external review comment, expectation committed
+before the run.
 \item Final P2H test: binary variable only in the executed hour (relaxation in planning hours),
 recorded before results were seen.
 \item Discovery test: run 1 discarded (planning LP assumed optimal storage dispatch while operation
