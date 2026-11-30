@@ -1,0 +1,352 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage{setspace}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\hypersetup{colorlinks=true, linkcolor=blue!70!black, citecolor=blue!70!black, urlcolor=blue!70!black}
+\setstretch{1.2}
+\setlength{\tabcolsep}{4pt}
+
+\title{\textbf{Testing Hayek's Objections to Planning in a Simulated Energy System}\\[0.4em]
+\large\textit{Incentives, Dispersed Knowledge and Discovery in a Pre-Registered\\
+Plan--Market Comparison for Northern Germany}}
+\author{Tobias Bu\ss\\[3pt]
+  \small Independent Researcher, Hamburg, Germany\\
+  \small \href{mailto:tobi196183@gmail.com}{tobi196183@gmail.com}\\[3pt]
+  \small Code and data: \url{https://github.com/tib019/cybersyn2-hamburg}
+\\ \small branches \texttt{korrektur-fairer-vergleich}, \texttt{hayek-anreizproblem},\\ \small \texttt{hayek-wissensproblem}}
+\date{November 30, 2026 \quad (working paper)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+The socialist calculation debate left three objections to central planning that are usually
+discussed verbally: planners cannot elicit truthful reports (incentive problem), cannot use
+knowledge that is dispersed and private (knowledge problem, Hayek 1945), and cannot discover
+which technologies are worth adopting (competition as a discovery procedure, Hayek 1968).
+We test all three in one agent-based model of the electricity and heat system of Hamburg,
+Schleswig-Holstein and Lower Saxony, driven by hourly data for 2022--2023. The market side
+acts on price logic only; the planning side on plan logic only, with an explicit definition of
+the boundary. Expectations were committed to the repository before each run; every deviation is
+reported. We find: (i) after correcting errors in an earlier version of the model, planning
+with foresight and network-wide optimisation leaves 30\,\% of the unmet demand of a pure
+market in a tight grid; (ii) strategic misreporting by regions degrades the plan as expected,
+and metering-based audits recover the honest outcome completely; (iii) the knowledge problem
+is real: with allocation fixed to the same physical supply, the best plan mechanism (a linking
+mechanism after Jackson and Sonnenschein 2007, without money or tradable units) uses 91\,\%
+of the private information an idealised instant-clearing market uses, 79 versus 83\,\% under
+realistic household responsiveness; (iv) in an integrated test the plan nevertheless loses
+4.7--9.6 times less electricity utility, because coordination failures produce 17--54 times
+more shortage on the market side; the result for heat depends on one unresolved assumption about
+power-to-heat; (v) a discovery mechanism of the Hayekian kind appears in a 20-year investment
+model, but its value is small (about 4\,\%) relative to the cost difference between plan and
+market, which itself is partly a modelling artefact. The results do not refute Hayek's
+knowledge argument; they bound it.
+\end{abstract}
+
+\section{Introduction}
+Mises \citep{mises1920} argued that rational economic calculation is impossible without market
+prices for means of production. Lange \citep{lange1936} answered that a central planning board
+could set accounting prices as parameters and adjust them by trial and error. Hayek's replies
+\citep{hayek1935,hayek1945} shifted the debate from computation to information: the relevant
+knowledge of ``the particular circumstances of time and place'' is dispersed, private and
+changes constantly; prices aggregate it, a planner cannot collect it. Later he added that
+competition is a discovery procedure \citep{hayek1968}: which goods and techniques are worth
+having is not known beforehand by anyone. Lavoie \citep{lavoie1985} reconstructed the debate
+along these lines. Proponents of cybernetic planning \citep{beer1972,medina2011,cockshott1993}
+argued that computation and feedback have changed the terms.
+
+This paper does not settle the debate in general. It asks a narrower question that can be
+answered: in one concrete, data-driven system, how large is each of Hayek's objections when
+a market acting purely on prices is compared with a planner acting purely on plan logic? The
+system is the regional energy supply of northern Germany, which has the advantage that the
+physical outcome (unserved electricity and heat) is measurable and that a value can be put on
+it. The model extends an earlier simulation \citep{busz2026}, which we first had to correct.
+
+\paragraph{Contributions.} (1) A corrected and fair plan--market comparison. (2) A test of the
+incentive problem with strategic regions and audits. (3) A test of the knowledge problem with
+private, unmeasurable utilities and several plan mechanisms, including a linking mechanism.
+(4) An integrated test that combines coordination and allocation. (5) A test of discovery in
+long-run investment. All expectations were pre-registered in the repository (files
+\texttt{CONTEXT.md}) before the corresponding runs.
+
+\section{Rules of the comparison}
+\paragraph{Pure logics.} The market side may only use price logic: each actor optimises against
+prices; there is no central coordination, no obligation to share, no planner forecast. The
+plan side may only use plan logic. Following the definition fixed before the knowledge tests,
+a numerical signal counts as plan logic if (1) the planner sets its value rather than competing
+bids, (2) it is not transferable, and (3) it does not steer through profit. Tradable ration
+coupons, or point values formed from bids, are market logic and excluded. This places Lange's
+parametric prices on the plan side; Hayek's objection to Lange was speed and coarseness, which
+the tests below measure directly.
+
+\paragraph{Same hardware.} Both sides have identical storage, power-to-heat (P2H), import
+limits, emergency import and production flexibility. Differences in outcome therefore come from
+the decision logic.
+
+\paragraph{Pre-registration and deviations.} Expectations (E1--E3, W1--W10, D1--D4) were
+committed before each run. Changes made after seeing results are labelled \emph{post hoc}
+throughout and listed in Section~\ref{sec:deviations}.
+
+\section{Model and data}
+Three nodes (Hamburg, Schleswig-Holstein, Lower Saxony) with hourly load, generation (wind,
+solar, other) and heat demand for 2022--2023, built from Energy-Charts \citep{energycharts} and
+SMARD \citep{smard}. Transmission between nodes is limited (3.5, 2.8 and 1.2\,GWh/h, shared by
+electricity and heat). Each node has electricity and heat storage, P2H (efficiency 0.95, at most
+0.5\,GWh/h), imports with a crisis limit in November--February and a 1.5-fold emergency import
+in winter. A synthetic two-week dark doldrum is inserted. The tests below use a \emph{tight grid}
+(imports reduced to 30\,\%) and realistic storage (0.1\,\% or 1\,\% of the original, oversized
+values), because with the original values every control rule succeeds trivially.
+
+\paragraph{Market.} Each node acts on its own price (scarcity-driven, with configurable delay),
+buys imports, runs P2H when electricity is cheap or a heat price is high, and arbitrages storage
+on forward prices. Transfers between nodes happen only where a price difference pays for them.
+
+\paragraph{Plan.} In the first stages a rule-based meta-controller in Beer's Viable System Model
+structure redistributes surpluses, with an algedonic channel for crises. From Section~5 on the plan
+is a receding-horizon linear programme over all three nodes and all lines (24\,h, HiGHS), which
+plans on reported values (hour 0) and forecasts with a known error model (hours 1--23); execution
+uses the true values.
+
+\section{Correcting the earlier comparison}
+The earlier version reported 100\,\% supply on both sides. On inspection, the ``market'' ran on
+the planner's nodes, load shedding did not count as unmet demand, the solidarity index was
+always zero, the claimed 72-hour optimisation did not exist, the storage was large enough to
+make every rule succeed, and two data columns were mislabelled. After correction (stages 1--3:
+single-node models with Eurostat and hourly data; stage 4: three nodes), the plan leaves 32--82\,\%
+less unmet demand in stages 1--3 and is slightly better on heat in stage 4. Against a market with
+the same forecast and full imports, the advantage shrinks to 24--32\,\% (stage 3) and 0.1--3.3
+points of heat supply (stage 4); in a cold-wave stress test an import-rich market was initially
+better. With a genuine LP model-predictive controller tuned on 2022 and tested on 2023, the plan
+ties an instantly reacting market in the cold wave and leaves 7--8\,\% less unmet demand than a
+market with six hours of price delay. The planning advantage comes from foresight and
+coordination and its size depends strongly on storage and import capacity.
+
+\section{The incentive problem}
+\paragraph{Design.} Strategic regions over-report demand by 35\,\% and under-report storage by
+50\,\%. Variants: naive planner; planner with metering audit (meters reveal true values with 24\,h
+delay; reports are corrected with the measured/reported ratio over 168\,h); planner with sanctions.
+On the market side strategic regions withhold 20\,\% of supply (market power).
+Expectations: E1 the naive plan loses with more liars; E2 audits recover the loss; E3 market power
+costs the market supply.
+
+\paragraph{Results.} With the rule-based meta-controller the honest market beat the honest plan
+by 10\,\% in the tight grid with 0.1\,\% storage, and lying \emph{reduced} unmet demand
+(E1 not confirmed), which showed that the controller shared too little. Replacing it by the
+network LP changes the picture (Table~\ref{tab:incentive}).
+
+\begin{table}[H]\centering\small
+\caption{Unmet electricity and heat demand 2022--2023 (GWh), tight grid.}\label{tab:incentive}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{storage 0.1\,\%} & \multicolumn{2}{c}{storage 1\,\%}\\
+ & naive & audit & naive & audit\\\midrule
+Network LP, all honest & 2{,}987 & 2{,}987 & 2{,}008 & 2{,}008\\
+Network LP, Hamburg lies & 3{,}520 & 2{,}987 & 2{,}539 & 2{,}008\\
+Network LP, all lie & 5{,}411 & 2{,}988 & 4{,}069 & 2{,}006\\\midrule
+Rule-based planner, honest & 11{,}092 & & 5{,}539 & \\
+Market, honest & 10{,}013 & & 8{,}069 & \\
+Market, all with market power & 12{,}171 & & 9{,}714 & \\\bottomrule
+\end{tabular}
+\end{table}
+
+E1 and E2 are confirmed with the network LP; audits recover the honest result to within 0.1\,\%.
+Sanctions (exclusion from sharing) were counter-productive in the rule-based version (+7 to +15\,\%).
+E3 is confirmed (+3 to +22\,\%). \emph{Fairness check:} the LP may run P2H freely up to the
+limit, while the market may use P2H from imports only up to 30\,\% of its import limit. With a
+limit that is stricter than the market's in all hours, the honest LP leaves 6{,}393 and 5{,}942\,GWh
+unmet; it still beats the market, but against the rule-based planner at 1\,\% storage it is
+slightly worse. For measurable goods the incentive problem is solvable by control without prices.
+
+\section{The knowledge problem}
+\paragraph{Design.} Physical supply is held fixed: $S_t=\min(\text{load},\text{generation}+\text{import})$
+for the whole system, 1{,}084 scarce hours (on average 14\,\% short). 300 consumers in four classes
+(critical 5\,\% of load, industry 30\,\%, commerce 20\,\%, households 45\,\%) have private utility per
+unit $v_{i,t}$ = class base $\times$ time-of-day factor $\times$ an idiosyncratic lognormal AR(1)
+shock that cannot be measured. The metric is \emph{knowledge efficiency}
+$(V-V_{\text{prop}})/(V_{\text{opt}}-V_{\text{prop}})$: 0\,\% equals uniform load shedding without any
+knowledge, 100\,\% equals allocation with full knowledge of every $v_{i,t}$. Responsiveness
+$\alpha$ is the share of households that react to prices or points at all (1 or 0.3), identical
+on both sides.
+
+\paragraph{Mechanisms.} \textbf{P0} fixed priority classes. \textbf{P0L} priorities learned from
+measured damages (24\,h delay) and a household survey. \textbf{P1} equal non-transferable point
+budgets with planner-set point values (Lange); variants with class weights (P1w) and with ten
+adjustment rounds per hour (P1wi, Lange without delay). \textbf{P2} signal-driven demand planning:
+consumers report one of four urgency levels within quotas, the planner re-plans each hour at once.
+\textbf{P3} linking mechanism \citep{jackson2007,ball2022}: each consumer reports the decile of his
+own current utility and must budget his reports so that their frequency matches his distribution;
+the planner knows only class statistics. \textbf{M=} instant uniform-price market with equal
+incomes, \textbf{M$\neq$} with lognormal incomes ($\sigma=0.6$), \textbf{Mlag} market with the
+same one-hour price delay as P1w.
+
+\begin{table}[H]\centering\small
+\caption{Knowledge efficiency (\%), mean of five seeds (s.d.\ $\le$ 2.2). Left: all scarce
+hours 2022--2023. Right: 2023 only, calibration on 2022 (out of sample).}\label{tab:knowledge}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{2022--2023} & \multicolumn{2}{c}{2023 only}\\
+Mechanism & $\alpha=1$ & $\alpha=0.3$ & $\alpha=1$ & $\alpha=0.3$\\\midrule
+P0 fixed priority classes & 59.0 & 59.0 & & \\
+P0L learned priorities & 65.6 & 65.6 & 67.0 & 67.0\\
+P1 points as pre-registered & $-10.6$ & $-8.8$ & & \\
+P1w points, class-weighted, delayed (post hoc) & 59.6 & 43.2 & & \\
+P1wi as P1w, no delay (post hoc) & 83.9 & 57.8 & & \\
+P2 signal-driven planning & 80.1 & 71.3 & 80.3 & 72.4\\
+P3 linking mechanism as pre-registered & 81.6 & 71.1 & & \\
+P3b linking, budget calibrated to scarce hours (post hoc) & 90.8 & 77.5 & \textbf{91.4} & \textbf{78.8}\\\midrule
+Mlag market with delay & 65.8 & 56.2 & 64.1 & 55.4\\
+M= instant market, equal incomes & 100.0 & 84.1 & 100.0 & 82.8\\
+M$\neq$ instant market, unequal incomes & 96.8 & 82.3 & 96.9 & 81.1\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Findings.} W1 (M= $\ge$ 98\,\%) holds, almost by construction: bids equal utilities.
+W2 holds (P0 at 59\,\%). W3 fails: the pre-registered point system is worse than uniform shedding,
+because budgets proportional to need erase class priorities and multi-day doldrums exhaust daily
+budgets. W4 fails: unequal incomes cost the instant market only 3 points of efficiency, but the
+poorest fifth of households receives 51\,\% instead of 74\,\% of its demand in scarce hours.
+At equal speed (Mlag vs.\ P0L) market and plan are level; most of the market's lead comes from
+speed, which is Hayek's objection to Lange. P2 closes part of the gap (W5 partly confirmed).
+For P3, a diagnostic run without budgets reaches 98.8\,\%: decile reports plus class statistics
+carry almost all the information; the loss came from a budget calibrated on all hours, while
+scarce hours are mostly winter evenings. Jackson and Sonnenschein require the budget to mirror the
+distribution \emph{in the linked decisions}; with that correction (P3b, post hoc) the linking
+mechanism reaches 91\,\% (W6), confirmed out of sample on 2023 (W8). A pure plan mechanism without
+money, tradable units or interpersonal comparison thus uses 91\,\% of what an idealised market uses;
+under realistic responsiveness 79 versus 83\,\%.
+
+\section{Integrated test: coordination and allocation}
+\paragraph{Design (W7).} Each side distributes the shortage its own physics leaves: the plan
+the shortage after the network LP with P3b, the market the shortage after market operation with
+M=, M$\neq$ or Mlag. Same 300 consumers, same utilities, five seeds, evaluation 2023 only.
+
+\begin{table}[H]\centering\small
+\caption{Lost electricity utility 2023 (units). Unmet electricity 2022--2023: network LP 214\,GWh
+(0.1\,\%) and 45\,GWh (1\,\%); market 3{,}575 and 2{,}422\,GWh.}\label{tab:integrated}
+\begin{tabular}{lrrrrr}\toprule
+Storage, $\alpha$ & Plan & Market M= & Market M$\neq$ & Market Mlag & Market, perfect allocation\\\midrule
+0.1\,\%, 1 & \textbf{254} & 1{,}182 & 1{,}535 & 8{,}041 & 1{,}182\\
+0.1\,\%, 0.3 & \textbf{364} & 2{,}154 & 2{,}406 & 7{,}904 & 1{,}182\\
+1\,\%, 1 & \textbf{102} & 607 & 813 & 5{,}151 & 607\\
+1\,\%, 0.3 & \textbf{115} & 1{,}104 & 1{,}270 & 4{,}979 & 607\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{fig_integrated.pdf}
+\caption{Integrated test, electricity: lost utility 2023.}\label{fig:integrated}
+\end{figure}
+
+W7 is confirmed in all combinations: the plan loses 4.7--9.6 times less utility than the ideal
+market and less than a market that would distribute its shortage with perfect knowledge. The
+market has 17--54 times more scarce electricity: over 4{,}000 scarce hours per year against 132
+and 39. The allocation advantage cannot compensate for this.
+
+\paragraph{Heat and measures without interpersonal comparison (W9, W10).} The same procedure was
+applied to heat (300 heat consumers, class bases 40/6/3/4), with total loss = electricity +
+$g\cdot$heat. With P2H free the plan loses 47--68\,\% less at $g=1$. With P2H stricter than the
+market's rule and $\alpha=1$, it loses 11\,\% (0.1\,\% storage) and 27\,\% (1\,\% storage)
+\emph{more} than the market; with $\alpha=0.3$ it stays ahead. W9 is therefore not confirmed.
+Two measures that need no interpersonal comparison point the same way: in 7 of 8 combinations a
+majority of consumers (47--91\,\%) is individually better off under the plan, and in 6 of 8 the
+plan loses less willingness to pay than the market with unequal incomes; the exceptions are the
+two strict-P2H cases with $\alpha=1$ (W10 narrowly not confirmed). The electricity result is robust;
+the heat result depends on the P2H rule, and the rule that exactly matches the market's is not yet
+computed.
+
+\section{Discovery and investment}
+\paragraph{Design.} Twenty years, system load $+3\,\%$ per year, conventional generation $-5\,\%$
+per year. Technologies: wind, PV, battery (4\,h), long-duration storage (100\,h), dispatchable gas
+plant, and a new dispatchable technology X. Costs of long-duration storage and X are unknown,
+revealed only by building ($\pm10\,\%$), with a 15\,\% learning rate. Same build limits and the
+same dispatch rule for both sides; value of lost load 3{,}000\,EUR/MWh. The market consists of
+20 investors with heterogeneous cost beliefs who build when last year's price revenue exceeds
+expected cost; prices include scarcity at VOLL. The plan simulates next year with the same
+dispatch rule and builds in 1\,GW steps where the reduction in system cost exceeds expected cost
+(PlanMean), plus pilot projects of 0.2\,GW per untested technology (PlanPilot); PlanOracle knows
+true costs. Scenarios: \emph{trap} (X believed cheap, actually expensive), \emph{treasure}
+(long-duration storage believed at 150, actually 40) and, post hoc, \emph{deep treasure}
+(believed at 500).
+
+\begin{table}[H]\centering\small
+\caption{Total cost over 20 years (bn\,EUR) / unmet demand (GWh). Market and PlanPilot: mean of
+three seeds. $^*$ post hoc.}\label{tab:discovery}
+\begin{tabular}{lrrrrr}\toprule
+Scenario & Market & Market, forward$^*$ & PlanMean & PlanPilot & PlanOracle\\\midrule
+Trap & 89.9 / 356 & 93.8 / 31 & \textbf{66.3} / 345 & 72.3 / 499 & 76.4 / 317\\
+Treasure & 73.5 / 352 & 76.9 / 28 & \textbf{63.9} / 125 & 70.4 / 524 & 63.8 / 105\\
+Deep treasure$^*$ & 75.0 / 400 & 77.7 / 27 & \textbf{66.5} / 242 & 71.7 / 567 & 63.8 / 105\\\bottomrule
+\end{tabular}
+\end{table}
+
+D1 (PlanMean misses the treasure) is refuted in the pre-registered scenario: at a believed cost
+of 150 the storage is still worth building, and the planner learns its true cost. Only in the
+post hoc deep-treasure scenario does PlanMean never build it, while optimistic market investors and
+PlanPilot's pilots find it: Hayek's discovery mechanism operates in the model. Its value is small,
+about 4\,\% of total cost. D2 is refuted because X, even at its true cost, replaces expensive
+imports; the trap was mis-specified. D3 holds for cost (PlanPilot 4--20\,\% cheaper than the market)
+but not for shortage, and D4 is refuted: the market has less unmet demand, the forward-looking
+market 10--20 times less than any plan variant. The market overbuilds, in particular batteries
+(16--19\,GW, which the plan does not build at all), because every investor sees the scarcity price
+and they all build at once. This is partly an artefact: investors value storage as price takers with a
+coarse spread estimate, while real investors anticipate cannibalisation at least partly. How much of
+the 11--29\,\% cost advantage is artefact is not determined. PlanOracle is not an optimum (greedy,
+one-year horizon); in the trap scenario it is even more expensive than PlanMean.
+
+\section{Deviations from pre-registration}\label{sec:deviations}
+\begin{itemize}\setlength\itemsep{1pt}
+\item Incentive test: rule-based meta-controller replaced by network LP after E1 failed; both reported.
+\item Knowledge test: P1w/P1wi added after P1 failed; account length and learning rate chosen on seed 1
+(best of six settings); Mlag added at the same time as a symmetric speed control.
+\item P3b: budget calibrated to scarce hours after a diagnostic run; confirmed out of sample (W8).
+\item Integrated test: at 1\,\% storage the plan has no scarce electricity hour in 2022, so P3b is
+calibrated on the base physics; recorded before results were seen.
+\item Discovery test: run 1 discarded (planning LP assumed optimal storage dispatch while operation
+used the shared rule; even the oracle planner under-built); run 2 discarded (price-taker valuation
+with non-marginal prices; corrected for both sides); deep-treasure scenario and forward-looking
+market added after run 3.
+\end{itemize}
+
+\section{Discussion}
+Three results seem robust within the model. First, coordination and foresight matter more than
+allocation: in the integrated electricity test the plan wins by a factor of 4.7 to 9.6 although it
+uses less private information. Second, for measurable goods the incentive problem is solved by audit
+without prices. Third, Hayek's knowledge problem exists but is bounded: a linking mechanism that
+satisfies the strict definition of plan logic recovers 91\,\% of the information an idealised market
+uses, and most of the remaining market advantage under realistic conditions is speed. Mechanism
+design that postdates Hayek's 1945 argument is what makes this possible.
+
+What does not hold is equally clear. The idealised instant market remains the best allocator of
+private information. On heat the result depends on a P2H assumption. In long-run investment the
+market overbuilds but delivers better security of supply, and discovery through heterogeneous
+beliefs is a real mechanism.
+
+\paragraph{Limitations.} Utilities are compared across persons (only partly addressed by W10); one
+good with two energy forms, three nodes, two years of data; consumers know their own utility exactly
+and the market bids it truthfully (best case for the market); the investment model has a single node,
+crude price formation, no capital costs or risk, and represents only unknown costs of known
+technologies, not genuine innovation. Several mechanisms on the plan side were improved after their
+first run; all such changes are disclosed and the decisive one (P3b) was confirmed out of sample.
+
+\section{Conclusion}
+In this model of the northern German energy system, a planner acting purely on plan logic beats a
+market acting purely on price logic in coordination, survives strategic misreporting through audits,
+and loses only a bounded share of private information when it uses a linking mechanism. Hayek's
+objections are not refuted; they are measured. The knowledge problem costs the plan about 9\,\% of
+allocative efficiency in the ideal case, which in the integrated electricity test is outweighed many
+times over by the coordination advantage. The open question for heat, and an exact market-equivalent
+P2H rule, are the next step.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
