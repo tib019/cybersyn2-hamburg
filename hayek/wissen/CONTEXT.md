@@ -139,3 +139,12 @@ Gesamttest Strom + Wärme und die Maße ohne Nutzenvergleich wie bei W9/W10.
   ausgeführte Stunde 0; für die Planstunden 1–23 wird die Regel als LP-Relaxation
   geführt. Grund: Rechenzeit (voll ganzzahlig ≈ 3 h je Lauf). Prüfung auf 400 Stunden:
   612 gegen 613 GWh Wärme-Fehlmenge, also praktisch gleich.
+
+## Gegenprobe stärkster Markt (nach Gutachter-Hinweis, vorab festgelegt)
+Alle Hayek-Läufe nutzten den reinen Basismarkt aus `run_hayek.py`: 6 h Preisverzögerung,
+keine Preisprognose, Importuntergrenze 30 %. Gegenprobe mit dem stärksten Markt aus der
+Robustheitsprüfung: keine Verzögerung, Terminpreis-Prognose (24 h, gleiches Fehlermodell),
+voller Import (Untergrenze 100 %). Sonst wie W11 (Plan mit marktgleicher P2H-Regel, Strom +
+Wärme, 2023, 5 Seeds).
+- **W12:** Auch gegen den stärksten Markt verliert der Plan bei g = 1 in allen vier
+  Kombinationen weniger Nutzen; der Abstand wird kleiner als gegen den Basismarkt.
