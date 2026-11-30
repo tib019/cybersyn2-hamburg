@@ -135,3 +135,7 @@ Gesamttest Strom + Wärme und die Maße ohne Nutzenvergleich wie bei W9/W10.
 - **W11:** Mit der marktgleichen Regel verliert der Plan bei g = 1 in allen vier Kombinationen
   (Speicher × α) weniger Nutzen als der Markt (M=), und eine Mehrheit der Verbraucher fährt
   unter dem Plan besser.
+- Umsetzung (vor den Ergebnissen festgehalten): Die Binärvariable gilt nur für die
+  ausgeführte Stunde 0; für die Planstunden 1–23 wird die Regel als LP-Relaxation
+  geführt. Grund: Rechenzeit (voll ganzzahlig ≈ 3 h je Lauf). Prüfung auf 400 Stunden:
+  612 gegen 613 GWh Wärme-Fehlmenge, also praktisch gleich.

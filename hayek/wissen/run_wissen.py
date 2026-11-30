@@ -192,6 +192,9 @@ def run(A, idx, L, S, alpha, seed, eval_year=None, ONLY=None, calib_hours=None):
                     pend2.append((t + 24, c, k, (v[t][g] * sh[g]).sum() / s_ * (1 + 0.1 * rng.standard_normal())))
         return x
 
+    NEED3 = ONLY is None or bool({'P3', 'P3b'} & set(ONLY))
+    if not NEED3:
+        val3 = None; qcls = None; h3_t = []; h3_lvl = []; h3b_t = []; h3b_lvl = []
     # P3: Verknüpfungsmechanismus (Jackson/Sonnenschein), Dezile mit Budget
     yr = year == 2022
     q22 = np.percentile(v[yr], np.arange(10, 100, 10), axis=0)          # (9, N)
@@ -214,7 +217,7 @@ def run(A, idx, L, S, alpha, seed, eval_year=None, ONLY=None, calib_hours=None):
     sc22 = [t for t in scarce if year[t] == 2022]
     if calib_hours is not None and len(sc22) < 50:
         sc22 = list(calib_hours)   # zu wenige eigene Mangelstunden 2022: Basis-Statistik
-    W22 = np.array([want_dec(t) for t in sc22])
+    W22 = np.array([want_dec(t) for t in sc22]) if NEED3 else np.zeros((1, len(cls)))
     qcls = np.array([[(W22[:, cls == c] >= L_).mean() for L_ in range(10)] for c in range(nC)])
     h3_t = []; h3_lvl = []; h3b_t = []; h3b_lvl = []
 

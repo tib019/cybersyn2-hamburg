@@ -30,6 +30,9 @@ WINTER = [10, 11, 12, 1, 2, 3]
 ETA, P2H_MAX = 0.95, 0.5
 # Robustheit: P2H wie in node_base im Defizit auf 0,3 x Importgrenze deckeln (strenger als der Markt)
 P2H_STRICT = os.environ.get('HAYEK_P2H_STRICT') == '1'
+# Letzter Test: marktgleiche Regel – P2H aus eigenem Überschuss (ohne Import) frei, aus Import bis 0,3 x Grenze
+P2H_MARKET = os.environ.get('HAYEK_P2H_MODE') == 'market'
+BIGM = 50.0
 SIG_GEN, SIG_LOAD = 0.20, 0.05
 
 
@@ -42,6 +45,8 @@ class NetLP:
         self.per_k = nn * len(NV) + 2 * nl
         self.n = H * self.per_k + 2 * nn
         self._build()
+        if P2H_MARKET:
+            self._build_market()
 
     def v(self, k, node, name):
         return k * self.per_k + NODES.index(node) * len(NV) + NV.index(name)
@@ -99,6 +104,30 @@ class NetLP:
         c[H * self.per_k:] = self.lam
         self.cost = c
 
+    def _build_market(self):
+        from scipy.sparse import hstack, vstack
+        H, nn = self.H, len(NODES)
+        self.n0 = self.n; extra = 2 * H * nn
+        def sv(k, j): return self.n0 + (k * nn + j) * 2
+        A = lil_matrix((3 * H * nn, self.n0 + extra))
+        for k in range(H):
+            for j, n in enumerate(NODES):
+                r = (k * nn + j) * 3
+                A[r, sv(k, j)] = 1; A[r, sv(k, j) + 1] = -P2H_MAX
+                A[r + 1, sv(k, j)] = 1; A[r + 1, self.v(k, n, 'x')] = -1; A[r + 1, sv(k, j) + 1] = BIGM
+                for line in LINES:
+                    if line[1] == n:
+                        A[r + 1, self.f(k, line, 'e')] -= 1
+                    if line[0] == n:
+                        A[r + 1, self.f(k, line, 'e')] += 1
+                A[r + 2, self.v(k, n, 'p')] = 1; A[r + 2, sv(k, j)] = -1
+        self.A_ub = vstack([hstack([self.A_ub, csr_matrix((self.A_ub.shape[0], extra))]), csr_matrix(A)]).tocsr()
+        self.A_eq = hstack([self.A_eq, csr_matrix((self.A_eq.shape[0], extra))]).tocsr()
+        self.cost = np.concatenate([self.cost, np.zeros(extra)])
+        # Binär nur in Stunde 0 (wird ausgeführt); Stunden 1..H-1 als LP-Relaxation (Rechenzeit)
+        self.integ = np.concatenate([np.zeros(self.n0), np.tile([0, 1], nn), np.zeros(2 * (H - 1) * nn)])
+        self.n = self.n0 + extra
+
     def _fc(self, arr, t, sig):
         H = self.H
         seg = np.asarray(arr[t:t + H], float).copy()
@@ -121,13 +150,16 @@ class NetLP:
         for k in range(H):
             for li, line in enumerate(LINES):
                 b_ub[k * len(LINES) + li] = CAP[line]
+        rhs_e, capk = {}, {}
         for j, n in enumerate(NODES):
             cfg = self.cfg[n]
             P = self._fc(rep[n]['P'], t, SIG_GEN); L = self._fc(rep[n]['L'], t, SIG_LOAD)
+            rhs_e[n] = P - L
             HS = self._fc(rep[n]['HS'], t, SIG_LOAD); HD = self._fc(rep[n]['HD'], t, SIG_LOAD)
             cap = np.asarray(icap[n][t:t + H], float)
             if len(cap) < H:
                 cap = np.concatenate([cap, np.repeat(cap[-1], H - len(cap))])
+            capk[n] = cap
             for k in range(H):
                 r = (k * nn + j) * 4
                 b[r] = L[k] - P[k]; b[r + 1] = HD[k] - HS[k]
@@ -145,8 +177,19 @@ class NetLP:
             off = len(LINES) * H
             b_ub[off + 2 * j] = -frac * cfg.elec_storage_cap
             b_ub[off + 2 * j + 1] = -frac * cfg.heat_storage_cap
+        kw = {}
+        if P2H_MARKET:
+            extra = np.zeros(3 * H * nn)
+            for k in range(H):
+                for j, n in enumerate(NODES):
+                    r = (k * nn + j) * 3
+                    extra[r + 1] = rhs_e[n][k] + BIGM
+                    extra[r + 2] = 0.3 * capk[n][k]
+            b_ub = np.concatenate([b_ub, extra])
+            ub[self.n0:] = np.tile([np.inf, 1.0], H * nn)
+            kw['integrality'] = self.integ
         res = linprog(self.cost, A_ub=self.A_ub, b_ub=b_ub, A_eq=self.A_eq, b_eq=b,
-                      bounds=np.column_stack([lb, ub]), method='highs')
+                      bounds=np.column_stack([lb, ub]), method='highs', **kw)
         if res.status != 0:
             raise RuntimeError(f'Netz-LP t={t}: {res.message}')
         z = res.x
