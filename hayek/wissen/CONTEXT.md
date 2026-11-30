@@ -125,3 +125,13 @@ Geldmaß: Verlust in Zahlungsbereitschaft (Nutzwert × Einkommen), das Maß der 
 - **W10:** In jeder Kombination (Speicher × α × P2H, Strom und Wärme zusammen, g = 1)
   fährt eine Mehrheit der Verbraucher unter dem Plan besser, und auch im Geldmaß verliert der
   Plan weniger als M≠.
+
+## Letzter Test: marktgleiche P2H-Regel (vorab festgelegt)
+Der Netz-LP bekommt dieselbe P2H-Regel wie der Markt: P2H aus eigenem Stromüberschuss
+(Erzeugung + Mehrproduktion + Zuflüsse − Abflüsse − Last, ohne Import) frei bis 0,5 GWh/h,
+aus Import nur bis 0,3 × Importgrenze. Umgesetzt als gemischt-ganzzahliges Programm (eine
+Binärvariable je Knoten und Stunde für „Überschuss ja/nein“), sonst unverändert. Danach
+Gesamttest Strom + Wärme und die Maße ohne Nutzenvergleich wie bei W9/W10.
+- **W11:** Mit der marktgleichen Regel verliert der Plan bei g = 1 in allen vier Kombinationen
+  (Speicher × α) weniger Nutzen als der Markt (M=), und eine Mehrheit der Verbraucher fährt
+  unter dem Plan besser.
