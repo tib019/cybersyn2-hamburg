@@ -25,7 +25,7 @@ Plan--Market Comparison for Northern Germany}}
   \small \href{mailto:tobi196183@gmail.com}{tobi196183@gmail.com}\\[3pt]
   \small Code and data: \url{https://github.com/tib019/cybersyn2-hamburg}
 \\ \small branches \texttt{korrektur-fairer-vergleich}, \texttt{hayek-anreizproblem},\\ \small \texttt{hayek-wissensproblem}}
-\date{November 30, 2026 \quad (working paper)}
+\date{November 30, 2026 \quad (working paper, version 2)}
 
 \begin{document}
 \maketitle
@@ -48,8 +48,9 @@ mechanism after Jackson and Sonnenschein 2007, without money or tradable units) 
 of the private information an idealised instant-clearing market uses, 79 versus 83\,\% under
 realistic household responsiveness; (iv) in an integrated test the plan nevertheless loses
 4.7--9.6 times less electricity utility, because coordination failures produce 17--54 times
-more shortage on the market side; the result for heat depends on one unresolved assumption about
-power-to-heat; (v) a discovery mechanism of the Hayekian kind appears in a 20-year investment
+more shortage on the market side; with electricity and heat together and a power-to-heat rule
+identical to the market's, the plan loses 44--63\,\% less utility, and a majority of consumers
+is individually better off under it, a measure that needs no interpersonal comparison; (v) a discovery mechanism of the Hayekian kind appears in a 20-year investment
 model, but its value is small (about 4\,\%) relative to the cost difference between plan and
 market, which itself is partly a modelling artefact. The results do not refute Hayek's
 knowledge argument; they bound it.
@@ -261,8 +262,35 @@ Two measures that need no interpersonal comparison point the same way: in 7 of 8
 majority of consumers (47--91\,\%) is individually better off under the plan, and in 6 of 8 the
 plan loses less willingness to pay than the market with unequal incomes; the exceptions are the
 two strict-P2H cases with $\alpha=1$ (W10 narrowly not confirmed). The electricity result is robust;
-the heat result depends on the P2H rule, and the rule that exactly matches the market's is not yet
-computed.
+the heat result depends on the P2H rule.
+
+\paragraph{Market-equivalent P2H rule (W11).} The final test gives the network LP exactly the
+market's P2H rule: free use of its own electricity surplus (generation, flexibility and inflows
+minus outflows and load, without imports) up to 0.5\,GWh/h, and from imports at most 30\,\% of the
+import limit. This is a mixed-integer programme (one binary per node and hour for ``surplus
+yes/no''); for run time the binary is enforced in the executed hour and relaxed in the planning
+hours 1--23, which changed the result by 0.2\,\% on a 400-hour check. Unmet heat 2022--2023 is
+3{,}006\,GWh (0.1\,\% storage) and 2{,}279\,GWh (1\,\%), close to the free variant (2{,}773;
+1{,}963) and about half of the market's (6{,}438; 5{,}646).
+
+\begin{table}[H]\centering\small
+\caption{Integrated test, electricity + heat, market-equivalent P2H rule, 2023, five seeds.
+Lost utility plan / market (M=); share of consumers better off under the plan; loss in
+willingness to pay, plan / market (M$\neq$).}\label{tab:w11}
+\begin{tabular}{lrrrr}\toprule
+Storage, $\alpha$ & $g=1$ & $g=2$ & better off & WTP loss\\\midrule
+0.1\,\%, 1 & \textbf{3{,}299} / 5{,}860 & \textbf{6{,}344} / 10{,}538 & 90\,\% & \textbf{3{,}324} / 4{,}975\\
+0.1\,\%, 0.3 & \textbf{4{,}804} / 11{,}793 & \textbf{9{,}244} / 21{,}433 & 59\,\% & \textbf{4{,}808} / 11{,}453\\
+1\,\%, 1 & \textbf{2{,}510} / 4{,}733 & \textbf{4{,}925} / 8{,}859 & 88\,\% & \textbf{2{,}528} / 4{,}053\\
+1\,\%, 0.3 & \textbf{3{,}625} / 9{,}738 & \textbf{7{,}137} / 18{,}373 & 59\,\% & \textbf{3{,}631} / 9{,}495\\\bottomrule
+\end{tabular}
+\end{table}
+
+W11 is confirmed: with the market's own P2H rule the plan loses 44--63\,\% less utility in all
+four combinations, also at $g=2$ and in willingness to pay, and 59--90\,\% of consumers are
+individually better off. The heat weakness under W9 came from the stricter-than-market check.
+The share at $\alpha=0.3$ is lower because non-responding households are served first as
+fixed-tariff customers in the market and therefore lose nothing there.
 
 \section{Discovery and investment}
 \paragraph{Design.} Twenty years, system load $+3\,\%$ per year, conventional generation $-5\,\%$
@@ -311,6 +339,8 @@ one-year horizon); in the trap scenario it is even more expensive than PlanMean.
 \item P3b: budget calibrated to scarce hours after a diagnostic run; confirmed out of sample (W8).
 \item Integrated test: at 1\,\% storage the plan has no scarce electricity hour in 2022, so P3b is
 calibrated on the base physics; recorded before results were seen.
+\item Final P2H test: binary variable only in the executed hour (relaxation in planning hours),
+recorded before results were seen.
 \item Discovery test: run 1 discarded (planning LP assumed optimal storage dispatch while operation
 used the shared rule; even the oracle planner under-built); run 2 discarded (price-taker valuation
 with non-marginal prices; corrected for both sides); deep-treasure scenario and forward-looking
@@ -320,14 +350,15 @@ market added after run 3.
 \section{Discussion}
 Three results seem robust within the model. First, coordination and foresight matter more than
 allocation: in the integrated electricity test the plan wins by a factor of 4.7 to 9.6 although it
-uses less private information. Second, for measurable goods the incentive problem is solved by audit
+uses less private information, and with heat and the market's own P2H rule it still loses
+44--63\,\% less utility. Second, for measurable goods the incentive problem is solved by audit
 without prices. Third, Hayek's knowledge problem exists but is bounded: a linking mechanism that
 satisfies the strict definition of plan logic recovers 91\,\% of the information an idealised market
 uses, and most of the remaining market advantage under realistic conditions is speed. Mechanism
 design that postdates Hayek's 1945 argument is what makes this possible.
 
 What does not hold is equally clear. The idealised instant market remains the best allocator of
-private information. On heat the result depends on a P2H assumption. In long-run investment the
+private information. In long-run investment the
 market overbuilds but delivers better security of supply, and discovery through heterogeneous
 beliefs is a real mechanism.
 
@@ -343,9 +374,9 @@ In this model of the northern German energy system, a planner acting purely on p
 market acting purely on price logic in coordination, survives strategic misreporting through audits,
 and loses only a bounded share of private information when it uses a linking mechanism. Hayek's
 objections are not refuted; they are measured. The knowledge problem costs the plan about 9\,\% of
-allocative efficiency in the ideal case, which in the integrated electricity test is outweighed many
-times over by the coordination advantage. The open question for heat, and an exact market-equivalent
-P2H rule, are the next step.
+allocative efficiency in the ideal case, which in the integrated test (electricity and heat, same
+P2H rule on both sides) is outweighed by the coordination advantage. Next steps are genuine
+innovation in the investment model, a multi-year planning horizon, and replication by others.
 
 \bibliographystyle{plainnat}
 \bibliography{references}

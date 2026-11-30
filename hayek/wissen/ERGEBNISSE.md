@@ -199,3 +199,25 @@ Zahlungsbereitschaft (Plan P3b gegen Markt M≠).
   robust, bei der Wärme nicht.
 - Die Maße ohne interpersonellen Vergleich ändern das Bild nicht: Sie zeigen dieselbe
   Richtung wie die Nutzensumme. Der Einwand der Hayek-Seite trifft dieses Ergebnis also nicht.
+
+## Letzter Test: marktgleiche P2H-Regel (W11)
+`p2h_market_physik.json`, `results_gesamt3.json`. Die Marktwerte sind identisch mit dem
+vorigen Lauf (gleiche Seeds), nur die Planseite ist neu gerechnet.
+
+Physik 2022–23 (ungedeckt): Plan 0,1 % Speicher Wärme 3.006 GWh, Strom 213 GWh; 1 % Speicher
+Wärme 2.279 GWh, Strom 45 GWh. Zum Vergleich P2H frei 2.773/1.963, P2H streng 6.179/5.897,
+Markt 6.438/5.646.
+
+| Speicher, α | Wärme Plan / Markt | g = 1: Plan / Markt | g = 2: Plan / Markt | besser unter Plan | Geldmaß Plan / Markt M≠ |
+|---|---|---|---|---|---|
+| 0,1 %, 1 | 3.045 / 4.678 | **3.299** / 5.860 | **6.344** / 10.538 | 90 % | **3.324** / 4.975 |
+| 0,1 %, 0,3 | 4.440 / 9.640 | **4.804** / 11.793 | **9.244** / 21.433 | 59 % | **4.808** / 11.453 |
+| 1 %, 1 | 2.415 / 4.126 | **2.510** / 4.733 | **4.925** / 8.859 | 88 % | **2.528** / 4.053 |
+| 1 %, 0,3 | 3.511 / 8.634 | **3.625** / 9.738 | **7.137** / 18.373 | 59 % | **3.631** / 9.495 |
+
+**W11 bestätigt.** Mit der Regel, die genau der des Markts entspricht, verliert der Plan bei
+g = 1 in allen vier Fällen 44–63 % weniger Nutzen als der ideale Markt, auch bei g = 2 und im
+Geldmaß. Die Mehrheit der Verbraucher (59–90 %) fährt unter dem Plan besser. Die
+Wärmeschwäche aus W9 kam also aus der strengen Gegenprobe, die strenger war als der Markt.
+Bei α = 0,3 liegt der Anteil bei 59 %, weil Haushalte, die nicht reagieren, im Markt als
+Festtarif zuerst versorgt werden und deshalb dort selbst keinen Verlust haben.
